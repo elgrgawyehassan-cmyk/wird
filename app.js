@@ -554,7 +554,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = {
   on: false, gi: null, words: [], ptr: 0, errs: 0, blocked: false,
   ayahs: 0, totalErrs: 0, sr: null, restarting: false,
-  done: false, advance: 0, consumed: {}, until: 0
+  done: false, advance: 0, consumed: {}, until: 0, ready: false
 };
 
 function matchWord(spoken, target, fuzzy) {
@@ -606,14 +606,20 @@ function loadAyahForRecite() {
   const su = Q.surahs[s - 1];
   $('reciteRef').textContent = 'سورة ' + su.name + ' · الآية ' + ar(a) + ' من ' + ar(su.ayas);
   const box = $('reciteWords');
-  box.innerHTML = rec.words.map((w, i) => '<span class="rw hidden" data-i="' + i + '">' + w + '</span>').join(' ') +
-    ' <span class="an">\uFD3F' + ar(a) + '\uFD3E</span>';
+  box.innerHTML = '<span class="rw-line">' +
+    rec.words.map((w, i) => '<span class="rw hidden" data-i="' + i + '">' + w + '</span>').join(' ') +
+    ' <span class="an">\uFD3F' + ar(a) + '\uFD3E</span></span>';
   $('heardText').textContent = '';
   $('heardText').parentElement.hidden = true;
+  if (rec.on && rec.sr) {
+    stopSR();
+    rec.ready = false;
+    setTimeout(() => { if (rec.on && !rec.sr) startSR(); }, 140);
+  }
   $('btnRecAccept').hidden = true;
   $('btnRecNext').hidden = true;
   $('btnRecRepeat').hidden = false;
-  setRecState('بيسمع…', 'live');
+  setRecState('بيسمع', 'live');
 }
 
 function setRecState(t, cls) {
@@ -626,12 +632,14 @@ function startSR() {
   if (!SR || !rec.on) return;
   try {
     const r = new SR();
+    rec.ready = false;
+    r.onstart = () => { rec.ready = true; };
     r.lang = 'ar-SA';
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;
     r.onresult = (e) => {
-      if (rec.done) return;
+      if (rec.done || !rec.ready) return;
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i];
         const text = res[0].transcript;

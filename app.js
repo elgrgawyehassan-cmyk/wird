@@ -94,7 +94,7 @@ function toast(msg, ms = 2400) {
 /* ---------------- state ---------------- */
 const DEFAULTS = {
   page: 1, mode: 'home', riwayah: 'hafs', reciter: 'Alafasy_128kbps',
-  fs: 25, theme: 'board', sel: null, dlDone: {}, seen: false,
+  fs: 25, theme: 'board', tj: true, sel: null, dlDone: {}, seen: false,
   wird: 4, today: '', todayPages: []
 };
 let S = (() => {
@@ -127,11 +127,17 @@ function juzOf(gi) {
   return lo;
 }
 
+let TJ = {};
+
 async function loadQuran() {
   const r = RIWAYAT[S.riwayah] || RIWAYAT.hafs;
   const res = await fetch(r.data, { cache: 'force-cache' });
   if (!res.ok) throw new Error('data ' + res.status);
   Q = await res.json();
+  try {
+    const t = await fetch('./tajweed.json', { cache: 'force-cache' });
+    if (t.ok) TJ = await t.json();
+  } catch (e) { TJ = {}; }
 
   surahStart = [0];
   for (const su of Q.surahs) surahStart.push(su.start);
@@ -145,10 +151,38 @@ async function loadQuran() {
 /* ---------------- mushaf rendering ---------------- */
 const BASMALA = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
 
+function tjRuns(raw, spans, from, to) {
+  const cls = new Array(to - from).fill(null);
+  for (const sp of spans) {
+    const c = sp[0], s0 = sp[1], e0 = sp[2];
+    for (let k = s0; k < e0; k++) {
+      if (k >= from && k < to && !cls[k - from]) cls[k - from] = c;
+    }
+  }
+  let html = '', i = 0;
+  while (i < cls.length) {
+    const c = cls[i];
+    let j = i + 1;
+    while (j < cls.length && cls[j] === c) j++;
+    const chunk = raw.slice(from + i, from + j);
+    html += c ? '<i class="tj tj-' + c + '">' + chunk + '</i>' : chunk;
+    i = j;
+  }
+  return html;
+}
+
 function verseHtml(gi, a) {
-  const words = Q.verses[gi - 1].split(/\s+/);
-  let out = '';
-  for (const w of words) out += '<span class="w">' + w + '</span> ';
+  const raw = Q.verses[gi - 1];
+  const words = raw.split(/\s+/);
+  const spans = (S.tj === false) ? [] : (TJ[gi] || []);
+  let out = '', off = 0;
+  for (const w of words) {
+    const at = raw.indexOf(w, off);
+    const st = at < 0 ? off : at;
+    const en = st + w.length;
+    out += '<span class="w">' + (spans.length ? tjRuns(raw, spans, st, en) : w) + '</span> ';
+    off = en;
+  }
   return '<span class="v" id="v' + gi + '" data-g="' + gi + '">' + out +
     '<span class="an">\uFD3F' + ar(a) + '\uFD3E</span></span> ';
 }
@@ -1255,6 +1289,15 @@ function wire() {
   };
   $('setFont').oninput = (e) => { S.fs = +e.target.value; save(); for (const k in fitCache) delete fitCache[k]; fitText(); };
   $('setWird').oninput = (e) => { S.wird = +e.target.value; save(); renderHome(); };
+  const tjBtns = () => document.querySelectorAll('#setTj .seg-btn').forEach((x) => x.classList.toggle('active', (x.dataset.tj === '1') === (S.tj !== false)));
+  tjBtns();
+  $('setTj').onclick = (e) => {
+    const b = e.target.closest('[data-tj]');
+    if (!b) return;
+    S.tj = b.dataset.tj === '1'; save(); tjBtns();
+    for (const k in fitCache) delete fitCache[k];
+    renderPage(S.page, { highlight: S.sel || null, nocount: true });
+  };
   $('setTheme').onclick = (e) => {
     const b = e.target.closest('[data-theme]');
     if (!b) return;

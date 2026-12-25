@@ -876,3 +876,37 @@ html[data-theme='board'] {
 /* keep the stack natural; the credit line sits at the bottom of the screen */
 .home-scroll .colophon { margin-top: auto; padding-top: 14px; }
 .bcard { min-height: 116px; }
+
+/* tajweed colours */
+.tj { font-style: normal; }
+.tj-ghunnah { color: #2f8f4e; }
+.tj-idgham  { color: #7a4fb0; }
+.tj-ikhfa   { color: #c2761a; }
+.tj-iqlab   { color: #0d8f8a; }
+.tj-qalqalah{ color: #1d6fd0; }
+.tj-madd2   { color: #3f8fc4; }
+.tj-madd4   { color: #c0392b; }
+.tj-madd6   { color: #8e1f1f; }
+.tj-silent  { color: #9aa3ab; }
+html[data-theme='night'] .tj-ghunnah { color: #6fd08c; }
+html[data-theme='night'] .tj-idgham  { color: #b494e6; }
+html[data-theme='night'] .tj-ikhfa   { color: #e0a862; }
+html[data-theme='night'] .tj-iqlab   { color: #4fd0c8; }
+html[data-theme='night'] .tj-qalqalah{ color: #79b0f0; }
+html[data-theme='night'] .tj-madd2   { color: #7fbde0; }
+html[data-theme='night'] .tj-madd4   { color: #f0857a; }
+html[data-theme='night'] .tj-madd6   { color: #f0a09a; }
+html[data-theme='night'] .tj-silent  { color: #7c868f; }
+
+.tj-legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 9px; font-size: 11px; color: var(--muted); }
+.tj-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.tj-dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; display: inline-block; }
+.tj-dot.tj-ghunnah { background: #2f8f4e; }
+.tj-dot.tj-idgham  { background: #7a4fb0; }
+.tj-dot.tj-ikhfa   { background: #c2761a; }
+.tj-dot.tj-iqlab   { background: #0d8f8a; }
+.tj-dot.tj-qalqalah{ background: #1d6fd0; }
+.tj-dot.tj-madd2   { background: #3f8fc4; }
+.tj-dot.tj-madd4   { background: #c0392b; }
+.tj-dot.tj-madd6   { background: #8e1f1f; }
+.tj-dot.tj-silent  { background: #9aa3ab; }

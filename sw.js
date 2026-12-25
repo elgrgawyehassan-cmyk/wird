@@ -1,5 +1,5 @@
 /* وِرد — service worker */
-const VERSION = 'wird-v1.4.1';
+const VERSION = 'wird-v1.5.0';
 const AUDIO_CACHE = 'wird-audio-v1';
 
 const ASSETS = [
@@ -9,6 +9,7 @@ const ASSETS = [
   './app.js',
   './manifest.webmanifest',
   './quran-hafs.json',
+  './tajweed.json',
   './amiri-quran.woff2',
   './icon-180.png',
   './icon-192.png',

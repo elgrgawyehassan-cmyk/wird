@@ -94,12 +94,31 @@
   <!-- ===== READ / LISTEN ===== -->
   <section id="mushafView" class="view reading" hidden>
     <div class="page-stage" id="pageStage">
-      <div class="page-card" id="pageCard">
+      <div class="page-card back" id="pageCardBack" hidden aria-hidden="true">
+        <div class="page-band">
+          <span class="band-side" id="bandJuzBack">الجزء ١</span>
+          <span class="band-title" id="bandSurahBack">سورة الفاتحة</span>
+          <span class="band-side" id="bandPageBack">صفحة ١</span>
+        </div>
+        <div class="page-body" id="pageBackBody"></div>
+        <div class="page-foot">
+          <span class="credit">تصميم المهندس حسن الجرجاوي</span>
+          <span class="pnum" id="backNum"></span>
+        </div>
+        <div class="edge-shade" id="backShade"></div>
+      </div>
+      <div class="page-card front" id="pageCard">
+        <div class="page-band">
+          <span class="band-side" id="bandJuz">الجزء ١</span>
+          <span class="band-title" id="bandSurah">سورة الفاتحة</span>
+          <span class="band-side" id="bandPage">صفحة ١</span>
+        </div>
         <div class="page-body" id="pageBody"></div>
         <div class="page-foot">
           <span class="credit">تصميم المهندس حسن الجرجاوي</span>
           <span class="pnum" id="pageNum">١</span>
         </div>
+        <div class="edge-shade" id="frontShade"></div>
       </div>
     </div>
 
@@ -159,10 +178,10 @@
         </div>
 
         <div class="veil-actions">
-          <button class="vaction" id="btnVeilIndex"><span>فهرس</span></button>
-          <button class="vaction" id="btnVeilListen"><span>استمع</span></button>
-          <button class="vaction" id="btnVeilRecite"><span>سمّع</span></button>
-          <button class="vaction" id="btnVeilAsk"><span>اسأل</span></button>
+          <button class="vaction" id="btnVeilIndex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6.4h14M5 12h14M5 17.6h14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>فهرس</span></button>
+          <button class="vaction" id="btnVeilListen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 14.5v-2.2a7.5 7.5 0 0 1 15 0v2.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="3" y="13.4" width="3.4" height="6.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="17.6" y="13.4" width="3.4" height="6.2" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span>استمع</span></button>
+          <button class="vaction" id="btnVeilRecite"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.4" width="6" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M6 11.4a6 6 0 0 0 12 0M12 17.4v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>سمّع</span></button>
+          <button class="vaction" id="btnVeilAsk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.8A2.3 2.3 0 0 1 6.8 4.5h10.4a2.3 2.3 0 0 1 2.3 2.3v7.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.2 3.2v-3.2h-.1a1.2 1.2 0 0 1-1.2-1.2V6.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>اسأل</span></button>
         </div>
       </div>
     </div>

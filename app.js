@@ -158,10 +158,7 @@ function surahHeadHtml(su) {
     '<small>' + (su.type === 'm' ? 'مكية' : 'مدنية') + ' · ' + ar(su.ayas) + ' آية</small></span><span class="line"></span></div>';
 }
 
-function renderPage(p, opts) {
-  opts = opts || {};
-  p = clamp(p, 1, 604);
-  S.page = p; save();
+function pageHtml(p) {
   const from = pageStart[p], to = pageStart[p + 1] - 1;
   const parts = [];
   let open = false, i = from;
@@ -177,13 +174,35 @@ function renderPage(p, opts) {
     i++;
   }
   if (open) parts.push('</p>');
-  $('pageBody').innerHTML = parts.join('');
+  return parts.join('');
+}
+
+function setBand(p, suf) {
+  suf = suf || '';
+  const from = pageStart[p], to = pageStart[p + 1] - 1;
+  const s1 = surahOf(from), s2 = surahOf(to);
+  const nm = s1 === s2 ? Q.surahs[s1 - 1].name : Q.surahs[s1 - 1].name + ' · ' + Q.surahs[s2 - 1].name;
+  $('bandSurah' + suf).textContent = 'سورة ' + nm;
+  $('bandJuz' + suf).textContent = 'الجزء ' + ar(juzOf(from));
+  $('bandPage' + suf).textContent = 'صفحة ' + ar(p);
+}
+
+const scrollMemo = {};
+
+function renderPage(p, opts) {
+  opts = opts || {};
+  scrollMemo[S.page] = $('pageBody').scrollTop;
+  p = clamp(p, 1, 604);
+  S.page = p; save();
+  const from = pageStart[p];
+  $('pageBody').innerHTML = pageHtml(p);
 
   if (!(opts && opts.nocount)) {
     const tp = wirdState();
     if (!tp.includes(p)) { tp.push(p); S.todayPages = tp; save(); }
   }
   const first = surahOf(from);
+  setBand(p);
   $('barSurah').textContent = 'سورة ' + Q.surahs[first - 1].name;
   $('barSub').textContent = 'صفحة ' + ar(p) + ' · الجزء ' + ar(juzOf(from));
   $('pageNum').textContent = ar(p);
@@ -196,17 +215,21 @@ function renderPage(p, opts) {
   if (opts.hits) { markHits(opts.hits); }
 }
 
-function fitText() {
-  const body = $('pageBody');
-  let fs = S.fs;
+const fitCache = {};
+function fitBody(body, p) {
+  let fs = (p && fitCache[p]) || S.fs;
   body.style.setProperty('--fs', fs + 'px');
-  let guard = 0;
-  while (body.scrollHeight > body.clientHeight + 2 && fs > 15 && guard++ < 40) {
-    fs -= 1;
-    body.style.setProperty('--fs', fs + 'px');
+  if (!(p && fitCache[p])) {
+    let guard = 0;
+    while (body.scrollHeight > body.clientHeight + 2 && fs > 15 && guard++ < 40) {
+      fs -= 1;
+      body.style.setProperty('--fs', fs + 'px');
+    }
+    if (p) fitCache[p] = fs;
   }
-  body.scrollTop = 0;
+  body.scrollTop = scrollMemo[p] || 0;
 }
+function fitText() { fitBody($('pageBody'), S.page); }
 
 function highlight(gi) {
   document.querySelectorAll('.v.active').forEach((el) => el.classList.remove('active'));
@@ -524,7 +547,8 @@ function renderSearch(q) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = {
   on: false, gi: null, words: [], ptr: 0, errs: 0, blocked: false,
-  ayahs: 0, totalErrs: 0, sr: null, restarting: false
+  ayahs: 0, totalErrs: 0, sr: null, restarting: false,
+  done: false, advance: 0, consumed: {}, until: 0
 };
 
 function matchWord(spoken, target, fuzzy) {
@@ -555,6 +579,8 @@ function lev(a, b, cap) {
 function reciteStart() {
   if (!SR) { $('reciteNote').textContent = 'المتصفح ده مش بيدعم التعرّف على الكلام. افتح التطبيق على كروم (أندرويد) أو سفاري (آيفون).'; return; }
   rec.gi = S.sel || pageStart[clamp(S.page, 1, 604)];
+  const s0 = saOf(rec.gi).s, su0 = Q.surahs[s0 - 1];
+  rec.until = su0.start + su0.ayas - 1;
   rec.on = true; rec.ayahs = 0; rec.totalErrs = 0;
   $('reciteSummary').hidden = true;
   $('btnRecStart').textContent = 'أوقف التسميع';
@@ -566,9 +592,13 @@ function reciteStart() {
 function loadAyahForRecite() {
   const gi = rec.gi;
   const { s, a } = saOf(gi);
+  clearTimeout(rec.advance);
+  rec.done = false;
+  rec.consumed = {};
   rec.words = Q.verses[gi - 1].split(/\s+/);
   rec.ptr = 0; rec.errs = 0; rec.blocked = false;
-  $('reciteRef').textContent = Q.surahs[s - 1].name + ' · الآية ' + ar(a);
+  const su = Q.surahs[s - 1];
+  $('reciteRef').textContent = 'سورة ' + su.name + ' · الآية ' + ar(a) + ' من ' + ar(su.ayas);
   const box = $('reciteWords');
   box.innerHTML = rec.words.map((w, i) => '<span class="rw hidden" data-i="' + i + '">' + w + '</span>').join(' ') +
     ' <span class="an">\uFD3F' + ar(a) + '\uFD3E</span>';
@@ -595,13 +625,21 @@ function startSR() {
     r.interimResults = true;
     r.maxAlternatives = 1;
     r.onresult = (e) => {
+      if (rec.done) return;
       for (let i = e.resultIndex; i < e.results.length; i++) {
         const res = e.results[i];
         const text = res[0].transcript;
         $('heardText').textContent = text;
         $('heardText').parentElement.hidden = false;
-        handleSpeech(text, res.isFinal);
+        const toks = text.split(/\s+/).map(normText).filter(Boolean);
+        const seen = rec.consumed[i] || 0;
+        if (toks.length > seen) {
+          rec.consumed[i] = toks.length;
+          for (const t of toks.slice(seen)) step(t, res.isFinal);
+        }
+        if (rec.done) return;
       }
+      if (!rec.done && rec.ptr >= rec.words.length) finishAyah();
     };
     r.onerror = (e) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
@@ -626,15 +664,6 @@ function stopSR() {
   if (rec.sr) { try { rec.sr.stop(); } catch (e) {} rec.sr = null; }
 }
 
-function handleSpeech(text, isFinal) {
-  const toks = text.split(/\s+/).map(normText).filter(Boolean);
-  for (const t of toks) {
-    if (rec.ptr >= rec.words.length) break;
-    step(t, isFinal);
-  }
-  if (rec.ptr >= rec.words.length) finishAyah();
-}
-
 function step(tok, isFinal) {
   const target = normText(rec.words[rec.ptr]);
   if (matchWord(tok, target, isFinal)) {
@@ -644,7 +673,7 @@ function step(tok, isFinal) {
     return;
   }
   // skipped a word?
-  if (rec.ptr + 1 < rec.words.length && matchWord(tok, normText(rec.words[rec.ptr + 1]), isFinal)) {
+  if (isFinal && rec.ptr + 1 < rec.words.length && matchWord(tok, normText(rec.words[rec.ptr + 1]), true)) {
     markWrong(rec.ptr);
     rec.errs++;
     reveal(rec.ptr + 1);
@@ -674,6 +703,8 @@ function markWrong(i) {
 }
 
 function finishAyah() {
+  if (rec.done) return;
+  rec.done = true;
   rec.ayahs++;
   rec.totalErrs += rec.errs;
   const clean = rec.errs === 0;
@@ -681,12 +712,13 @@ function finishAyah() {
   $('btnRecAccept').hidden = true;
   $('btnRecNext').hidden = false;
   if (clean) {
-    setTimeout(() => { if (rec.on) nextAyahRecite(); }, 1100);
+    rec.advance = setTimeout(() => { if (rec.on) nextAyahRecite(); }, 1100);
   }
 }
 
 function nextAyahRecite() {
-  if (rec.gi >= AYAHS_TOTAL) { reciteStop(true); return; }
+  clearTimeout(rec.advance);
+  if (rec.gi >= (rec.until || AYAHS_TOTAL)) { reciteStop(true); return; }
   rec.gi++;
   S.sel = rec.gi; save();
   loadAyahForRecite();
@@ -694,6 +726,8 @@ function nextAyahRecite() {
 
 function reciteStop(done) {
   rec.on = false;
+  rec.done = false;
+  clearTimeout(rec.advance);
   stopSR();
   $('btnRecStart').textContent = 'ابدأ التسميع';
   $('btnRecAccept').hidden = true;
@@ -831,6 +865,141 @@ function ayahOfDay() {
   return (Math.abs(x) % AYAHS_TOTAL) + 1;
 }
 
+/* ---------------- hand page turn ---------------- */
+let turnGuard = 0;
+
+function wireTurn() {
+  const stage = $('pageStage');
+  const card = $('pageCard');
+  const back = $('pageCardBack');
+  const bBody = $('pageBackBody');
+  const fShade = $('frontShade');
+  const bShade = $('backShade');
+  const EASE = 'cubic-bezier(.22,.7,.24,1)';
+  let drag = null;
+  let backFor = 0;
+
+  function prepareBack(dest) {
+    if (backFor === dest) { back.hidden = false; return; }
+    back.hidden = false;
+    bBody.innerHTML = pageHtml(dest);
+    fitBody(bBody, dest);
+    $('backNum').textContent = ar(dest);
+    setBand(dest, 'Back');
+    backFor = dest;
+  }
+
+  function setShade(t, dir) {
+    fShade.style.opacity = String(Math.min(1, t * 0.9));
+    bShade.style.opacity = String(Math.min(1, t * 0.5));
+    fShade.classList.toggle('r', dir === 1);
+    bShade.classList.toggle('r', dir === 1);
+  }
+
+  function paint(dx) {
+    const w = drag.w, dir = drag.dir;
+    const d = drag.blocked ? dx * 0.3 : dx;
+    const t = Math.min(1, Math.abs(d) / w);
+    card.style.transformOrigin = dir === 1 ? '0% 50%' : '100% 50%';
+    card.style.transform = 'translate3d(' + d + 'px,0,0) rotateY(' + (dir === 1 ? -t * 5 : t * 5) + 'deg)';
+    card.style.opacity = String(1 - t * 0.08);
+    if (!drag.blocked) back.style.transform = 'translate3d(' + (dir === 1 ? d + w : d - w) + 'px,0,0)';
+    setShade(t, dir);
+  }
+
+  function settle(d, commit) {
+    const w = d.w, dir = d.dir;
+    const dur = commit ? 300 : 240;
+    card.style.transition = 'transform ' + dur + 'ms ' + EASE + ', opacity ' + dur + 'ms ' + EASE;
+    back.style.transition = 'transform ' + dur + 'ms ' + EASE;
+    if (commit) {
+      card.style.transform = 'translate3d(' + (dir === 1 ? -w * 1.04 : w * 1.04) + 'px,0,0) rotateY(' + (dir === 1 ? -5 : 5) + 'deg)';
+      card.style.opacity = '0.55';
+      back.style.transform = 'translate3d(0,0,0)';
+      setShade(1, dir);
+      setTimeout(() => finish(dir), dur);
+    } else {
+      card.style.transform = 'translate3d(0,0,0) rotateY(0deg)';
+      card.style.opacity = '1';
+      if (!d.blocked) back.style.transform = 'translate3d(' + (dir === 1 ? w : -w) + 'px,0,0)';
+      setShade(0, dir);
+      setTimeout(() => {
+        back.hidden = true;
+        back.style.transition = 'none';
+        back.style.transform = '';
+        card.style.transition = '';
+      }, dur + 20);
+    }
+  }
+
+  function finish(dir) {
+    card.style.transition = 'none';
+    back.style.transition = 'none';
+    card.style.transform = '';
+    card.style.opacity = '';
+    card.style.transformOrigin = '';
+    back.hidden = true;
+    back.style.transform = '';
+    setShade(0, 1);
+    goPage(S.page + dir);
+    if (playing && curGi && pageOf(curGi) === S.page) {
+      S.sel = curGi; save();
+      highlight(curGi);
+    }
+    requestAnimationFrame(() => { card.style.transition = ''; });
+  }
+
+  function down(e) {
+    if (drag) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(),
+             w: card.getBoundingClientRect().width, dx: 0, dir: 0, engaged: false, blocked: false };
+  }
+
+  function move(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    const dy = e.clientY - drag.y0;
+    if (!drag.engaged) {
+      if (Math.abs(dx) < 9) return;
+      if (Math.abs(dx) <= Math.abs(dy) * 1.15) { drag = null; return; }
+      const dir = dx < 0 ? 1 : -1;
+      const dest = S.page + dir;
+      drag.dir = dir;
+      drag.engaged = true;
+      turnGuard = performance.now() + 600;
+      card.style.transition = 'none';
+      back.style.transition = 'none';
+      if (dest < 1 || dest > 604) {
+        drag.blocked = true;
+      } else {
+        back.style.transform = 'translate3d(' + (dir === 1 ? drag.w : -drag.w) + 'px,0,0)';
+        prepareBack(dest);
+        back.style.transform = 'translate3d(' + (dir === 1 ? drag.w : -drag.w) + 'px,0,0)';
+      }
+      try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    if (e.cancelable) e.preventDefault();
+    drag.dx = dx;
+    paint(dx);
+  }
+
+  function up(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const d = drag; drag = null;
+    if (!d.engaged) return;
+    const dt = Math.max(1, performance.now() - d.t0);
+    const v = Math.abs(d.dx) / dt;
+    const commit = !d.blocked && (Math.abs(d.dx) > d.w * 0.26 || (Math.abs(d.dx) > 36 && v > 0.5));
+    settle(d, commit);
+  }
+
+  stage.addEventListener('pointerdown', down);
+  stage.addEventListener('pointermove', move);
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+}
+
 /* ---------------- events ---------------- */
 function wire() {
   const goRead = (p) => { if (p) goPage(p); setMode('read'); hideVeil(true); };
@@ -840,24 +1009,14 @@ function wire() {
   $('btnGoPage').onclick = () => openSheet('sheetIndex', 'page');
 
   $('pageStage').addEventListener('click', (e) => {
+    if (performance.now() < turnGuard) return;
     const v = e.target.closest('.v');
     if (v && S.mode === 'listen') { playGi(+v.dataset.g); return; }
     if (v) { S.sel = +v.dataset.g; save(); highlight(+v.dataset.g); }
     toggleVeil();
   });
 
-  let sx = 0, sy = 0, moved = false;
-  const stage = $('pageStage');
-  stage.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; }, { passive: true });
-  stage.addEventListener('touchmove', () => { moved = true; }, { passive: true });
-  stage.addEventListener('touchend', (e) => {
-    if (!moved) return;
-    const dx = e.changedTouches[0].clientX - sx;
-    const dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-      if (dx < 0) goPage(S.page + 1); else goPage(S.page - 1);
-    }
-  });
+  wireTurn();
 
   $('btnVeilHome').onclick = () => setMode('home');
   $('btnVeilSettings').onclick = () => { fillSelects(); updateCacheSize(); openSheet('sheetSettings'); };
@@ -951,7 +1110,7 @@ function wire() {
     if (!RIWAYAT[v].on) { e.target.value = S.riwayah; toast('الرواية دي لسه مش مضافة'); return; }
     S.riwayah = v; save(); fillSelects();
   };
-  $('setFont').oninput = (e) => { S.fs = +e.target.value; save(); fitText(); };
+  $('setFont').oninput = (e) => { S.fs = +e.target.value; save(); for (const k in fitCache) delete fitCache[k]; fitText(); };
   $('setWird').oninput = (e) => { S.wird = +e.target.value; save(); renderHome(); };
   $('setTheme').onclick = (e) => {
     const b = e.target.closest('[data-theme]');
@@ -1021,6 +1180,10 @@ async function boot() {
   fillSelects();
   wire();
   renderPage(S.page || 1, { highlight: S.sel || null, nocount: true });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { for (const k in fitCache) delete fitCache[k]; fitText(); });
+  }
+  window.addEventListener('resize', () => { for (const k in fitCache) delete fitCache[k]; fitText(); });
   renderHome();
   setMode(S.mode || 'home');
   if (!RECITERS.find((r) => r.d === S.reciter)) { S.reciter = RECITERS[0].d; save(); }

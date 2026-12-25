@@ -927,3 +927,6 @@ html[data-theme='night'] .tj-silent  { color: #7c868f; }
 .word-sheet.top { align-items: flex-start; }
 
 .word-sheet .sheet-card { padding-bottom: calc(72px + env(safe-area-inset-bottom)); max-height: 66vh; }
+
+.tafsir-ar { font-family: var(--quran); font-size: 17px; line-height: 2; color: var(--ink); margin-bottom: 8px; }
+.tafsir-ar .hl { color: var(--green); background: var(--gold-soft); border-radius: 4px; padding: 0 2px; }

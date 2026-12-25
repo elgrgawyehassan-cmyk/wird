@@ -1399,14 +1399,6 @@ function openWordSheet(el) {
 function wordTab(which) {
   document.querySelectorAll('#wordTabs .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.wtab === which));
   const b = $('wordBody');
-  if (which === 'irab') {
-    b.innerHTML = '<p class="note">الإعراب التفصيلي للكلمة محتاج بيانات إعراب كاملة للقرآن، ومفيش نسخة مجانية موثوقة ليها. اللي تقدر تعرفه من تاب «التصريف»: نوع الكلمة (اسم/فعل/حرف) وجذرها ووزنها.</p>';
-    return;
-  }
-  if (which === 'qiraat') {
-    b.innerHTML = '<p class="note">القراءات العشر للكلمة الواحدة مش متوفرة كبيانات مجانية. التطبيق دلوقتي على رواية حفص عن عاصم، وباقي الروايات جاية في مرحلة لوحدها.</p>';
-    return;
-  }
   b.innerHTML = '<p class="note">بيحمّل…</p>';
   const ctx = wordCtx;
   ayahWords(ctx.key).then((ws) => {
@@ -1418,11 +1410,15 @@ function wordTab(which) {
     }
     if (!w) { b.innerHTML = '<p class="note">مش لاقي بيانات للكلمة دي.</p>'; return; }
     if (which === 'mean') {
-      const gl = (w.translation && w.translation.text) || '—';
       const tr = (w.transliteration && w.transliteration.text) || '';
-      b.innerHTML = '<div class="wrow"><b>المعنى</b><span>' + esc(gl) + '</span></div>' +
-        (tr ? '<div class="wrow"><b>النطق</b><span>' + esc(tr) + '</span></div>' : '') +
-        '<p class="note">المعنى بالإنجليزي من ترجمة كلمة بكلمة معتمدة. المعنى بالعربي جاي مع التفسير.</p>';
+      b.innerHTML = '<p class="note">بيجيب معنى الكلمة من تفسير الميسر…</p>';
+      tafsirOf(ctx.key).then((tx) => {
+        if (!wordCtx || wordCtx.gi !== ctx.gi) return;
+        if (!tx) { b.innerHTML = '<p class="note">محتاج نت عشان يجيب التفسير.</p>'; return; }
+        b.innerHTML = '<div class="tafsir-ar">' + markWord(tx, ctx.text) + '</div>' +
+          (tr ? '<p class="note">النطق: ' + esc(tr) + '</p>' : '') +
+          '<p class="note">من تفسير الميسر — التفسير للآية، والكلمة معلّمة جواه.</p>';
+      });
     } else {
       const root = w.root && w.root.text ? w.root.text : '';
       const lemma = w.lemma && w.lemma.text ? w.lemma.text : '';
@@ -1432,6 +1428,32 @@ function wordTab(which) {
         (!root && !lemma ? '<p class="note">بيانات الجذر مش متاحة للكلمة دي من المصدر.</p>' : '');
     }
   }).catch(() => { b.innerHTML = '<p class="note">محتاج نت عشان يجيب بيانات الكلمة.</p>'; });
+}
+
+const tafCache = {};
+async function tafsirOf(key) {
+  if (tafCache[key] !== undefined) return tafCache[key];
+  try {
+    const r = await fetch('https://api.quran.com/api/v4/tafsirs/16/by_ayah/' + key);
+    const j = await r.json();
+    const t = (j.tafsir && j.tafsir.text) || '';
+    tafCache[key] = t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return tafCache[key];
+  } catch (e) { tafCache[key] = ''; return ''; }
+}
+function markWord(text, word) {
+  const bare = normText(word);
+  if (!bare) return esc(text);
+  let out = '', i = 0;
+  while (i < text.length) {
+    if (text[i] === ' ') { out += ' '; i++; continue; }
+    let j = i;
+    while (j < text.length && text[j] !== ' ') j++;
+    const chunk = text.slice(i, j);
+    out += (normText(chunk) === bare) ? '<b class="hl">' + esc(chunk) + '</b>' : esc(chunk);
+    i = j;
+  }
+  return out;
 }
 
 function esc(t) { return String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }

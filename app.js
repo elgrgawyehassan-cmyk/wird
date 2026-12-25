@@ -411,6 +411,9 @@ function setPlayIcon(on) {
 }
 function playerState(t) { $('playerState').textContent = t || ''; }
 
+let nextSrc = null, nextFor = 0;
+let warmEl = null;
+
 async function playGi(gi, opts) {
   opts = opts || {};
   if (gi < 1 || gi > AYAHS_TOTAL) return;
@@ -424,7 +427,7 @@ async function playGi(gi, opts) {
   $('playerAyah').textContent = Q.surahs[s - 1].name + ' · ' + ar(a);
   playerState('…');
   const token = ++playToken;
-  const src = await getBlobUrl(audioUrl(s, a));
+  const src = (opts && opts.pre) || await getBlobUrl(audioUrl(s, a));
   if (token !== playToken) return;
   audioEl.src = src;
   try {
@@ -436,13 +439,20 @@ async function playGi(gi, opts) {
   const nx = gi + 1;
   if (nx <= AYAHS_TOTAL) {
     const n = saOf(nx);
-    getBlobUrl(audioUrl(n.s, n.a)).catch(() => {});
-  }
+    getBlobUrl(audioUrl(n.s, n.a)).then((u) => {
+      if (curGi !== gi) return;
+      nextSrc = u; nextFor = nx;
+      try { warmEl = new Audio(u); warmEl.preload = 'auto'; warmEl.load(); } catch (e) {}
+    }).catch(() => {});
+  } else { nextSrc = null; nextFor = 0; }
 }
 
 audioEl.addEventListener('ended', () => {
-  if (curGi && curGi < AYAHS_TOTAL) playGi(curGi + 1);
-  else { playing = false; setPlayIcon(false); }
+  if (curGi && curGi < AYAHS_TOTAL) {
+    const pre = (nextFor === curGi + 1) ? nextSrc : null;
+    nextSrc = null; nextFor = 0;
+    playGi(curGi + 1, { pre: pre });
+  } else { playing = false; setPlayIcon(false); }
 });
 audioEl.addEventListener('error', () => { playerState('الصوت مش راضي يشتغل'); playing = false; setPlayIcon(false); });
 

@@ -1,5 +1,5 @@
 /* وِرد — service worker */
-const VERSION = 'wird-v1.6.3';
+const VERSION = 'wird-v1.6.4';
 const AUDIO_CACHE = 'wird-audio-v1';
 
 const ASSETS = [

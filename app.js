@@ -554,7 +554,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = {
   on: false, gi: null, words: [], ptr: 0, errs: 0, blocked: false,
   ayahs: 0, totalErrs: 0, sr: null, restarting: false,
-  done: false, advance: 0, consumed: {}, until: 0, ready: false
+  done: false, advance: 0, consumed: {}, until: 0, ready: false, gen: 0
 };
 
 function matchWord(spoken, target, fuzzy) {
@@ -614,9 +614,8 @@ function loadAyahForRecite() {
     ' <span class="an">\uFD3F' + ar(a) + '\uFD3E</span></span>';
   $('heardText').textContent = '';
   $('heardText').parentElement.hidden = true;
-  if (rec.on && rec.sr) {
+  if (rec.on) {
     stopSR();
-    rec.ready = false;
     setTimeout(() => { if (rec.on && !rec.sr) startSR(); }, 140);
   }
   $('btnRecAccept').hidden = true;
@@ -634,29 +633,33 @@ function setRecState(t, cls) {
 function startSR() {
   if (!SR || !rec.on) return;
   try {
+    const gen = ++rec.gen;
     const r = new SR();
     rec.ready = false;
-    r.onstart = () => { rec.ready = true; };
+    r.onstart = () => { if (gen !== rec.gen) return; rec.ready = true; };
     r.lang = 'ar-SA';
     r.continuous = true;
     r.interimResults = true;
     r.maxAlternatives = 1;
     r.onresult = (e) => {
+      if (gen !== rec.gen) return;
       if (rec.done || !rec.ready) return;
       handleResults(e.results, e.resultIndex);
     };
     r.onerror = (e) => {
+      if (gen !== rec.gen) return;
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
         $('reciteNote').textContent = 'محتاج إذن الميكروفون. من إعدادات المتصفح اسمح للموقع بالميكروفون وجرب تاني.';
         rec.on = false; stopSR(); $('btnRecStart').textContent = 'ابدأ التسميع';
-      } else if (e.error === 'no-speech') {
-        /* ignore */
       }
     };
     r.onend = () => {
-      if (rec.on && !rec.restarting) {
-        rec.restarting = true;
-        setTimeout(() => { rec.restarting = false; if (rec.on) { try { r.start(); } catch (x) {} } }, 350);
+      if (gen !== rec.gen) return;
+      if (rec.on) {
+        setTimeout(() => {
+          if (gen !== rec.gen || !rec.on) return;
+          try { r.start(); } catch (x) {}
+        }, 300);
       }
     };
     rec.sr = r;
@@ -665,7 +668,11 @@ function startSR() {
 }
 
 function stopSR() {
-  if (rec.sr) { try { rec.sr.stop(); } catch (e) {} rec.sr = null; }
+  rec.gen++;
+  rec.ready = false;
+  const r = rec.sr;
+  rec.sr = null;
+  if (r) { try { if (r.abort) r.abort(); else r.stop(); } catch (e) {} }
 }
 
 function handleResults(results, from) {
@@ -1233,7 +1240,16 @@ async function boot() {
   }
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (reloaded) return;
+      reloaded = true;
+      location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      if (reg.update) reg.update();
+      setInterval(() => { if (reg.update) reg.update(); }, 60 * 60 * 1000);
+    }).catch(() => {});
   }
 }
 

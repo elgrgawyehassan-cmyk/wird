@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>وِرد</title>
 <meta name="description" content="وِرد — وِردك اليومي من القرآن: قراءة واستماع وتسميع.">
-<meta name="theme-color" content="#0e4a37">
+<meta name="theme-color" content="#1d4470">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="وِرد">
@@ -19,73 +19,68 @@
 
   <!-- ===== HOME ===== -->
   <section id="homeView" class="view home">
-    <header class="home-head">
+    <header class="board-head">
       <div class="wm">
         <span class="wm-word">وِرد</span>
         <span class="wm-tag">وِردك اليومي من القرآن</span>
       </div>
-      <button id="btnHomeSettings" class="ghost-icon" aria-label="الإعدادات">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 3.4v2M12 18.6v2M3.4 12h2M18.6 12h2M5.9 5.9l1.4 1.4M16.7 16.7l1.4 1.4M18.1 5.9l-1.4 1.4M7.3 16.7l-1.4 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-      </button>
+      <button id="btnHomeSettings" class="pill-btn">الإعدادات</button>
     </header>
 
     <div class="home-scroll">
-      <article class="card wird-card">
-        <div class="card-label">وِرد اليوم</div>
-        <div class="wird-row">
-          <div class="wird-count"><b id="wirdDone">٠</b><span>من <i id="wirdTarget">٤</i> صفحات</span></div>
-          <div class="wird-date" id="wirdDate">—</div>
+      <article class="hero" id="heroCard">
+        <div class="hero-main">
+          <div class="hero-label">وِرد اليوم</div>
+          <div class="hero-date" id="wirdDate">—</div>
+          <div class="hero-track"><div id="wirdFill" class="hero-fill"></div></div>
+          <button id="btnWirdGo" class="hero-cta">اقرأ وِرد النهاردة</button>
         </div>
-        <div class="wird-track"><div id="wirdFill" class="wird-fill"></div></div>
-        <button id="btnWirdGo" class="btn primary wide">ابدأ وِردك</button>
+        <div class="ring" id="wirdRing">
+          <div class="ring-in"><b id="wirdDone">٠</b><i>/</i><span id="wirdTarget">٤</span></div>
+          <div class="ring-cap">صفحة</div>
+        </div>
       </article>
 
-      <article class="card ayah-card">
-        <div class="card-label">آية اليوم</div>
+      <div class="board-grid">
+        <button class="bcard" id="btnGoRead">
+          <b>المصحف</b>
+          <small>صفحة كاملة، تقلبها بإيدك</small>
+          <span class="bcard-go">افتح</span>
+        </button>
+        <button class="bcard" id="btnGoRecite">
+          <b>التسميع</b>
+          <small>اقرأ والمصحف مخفي، الغلط أحمر</small>
+          <span class="bcard-go">ابدأ</span>
+        </button>
+        <button class="bcard" id="btnGoIndex">
+          <b>الفهرس</b>
+          <small>روح لسورة أو جزء أو صفحة</small>
+          <span class="bcard-go">روح</span>
+        </button>
+        <button class="bcard" id="btnGoAsk">
+          <b>المساعد</b>
+          <small>اسأل عن آية أو تفسير</small>
+          <span class="bcard-go">اسأل</span>
+        </button>
+      </div>
+
+      <article class="resume-row-card" id="resumeCard" hidden>
+        <div>
+          <div class="rr-label">آخر مكان وقفت فيه</div>
+          <div class="resume-surah" id="resumeSurah">—</div>
+          <div class="resume-sub" id="resumeSub">—</div>
+        </div>
+        <button id="btnResume" class="chip-btn">كمّل</button>
+      </article>
+
+      <article class="ayah-card" id="ayahCard">
+        <div class="rr-label">آية اليوم</div>
         <p class="ayah-text" id="ayahOfDay">—</p>
         <div class="ayah-foot">
           <span id="ayahRef" class="ayah-ref">—</span>
-          <button id="btnAyahOpen" class="btn ghost small">افتح في المصحف</button>
+          <button id="btnAyahOpen" class="chip-btn">افتح</button>
         </div>
       </article>
-
-      <article class="card resume-card" id="resumeCard" hidden>
-        <div class="card-label">آخر مكان وقفت فيه</div>
-        <div class="resume-row">
-          <div>
-            <div class="resume-surah" id="resumeSurah">—</div>
-            <div class="resume-sub" id="resumeSub">—</div>
-          </div>
-          <button id="btnResume" class="btn primary small">كمّل من هنا</button>
-        </div>
-      </article>
-
-      <div class="home-actions">
-        <button class="action" id="btnGoIndex">
-          <span class="action-ic">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-          </span>
-          <span>الفهرس</span>
-        </button>
-        <button class="action" id="btnGoRead">
-          <span class="action-ic">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h6.2a1.8 1.8 0 0 1 1.8 1.8V19a2.4 2.4 0 0 0-1.6-.9H5V5.5Zm14 0h-6.2A1.8 1.8 0 0 0 11 7.3V19a2.4 2.4 0 0 1 1.6-.9H19V5.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-          </span>
-          <span>المصحف</span>
-        </button>
-        <button class="action" id="btnGoRecite">
-          <span class="action-ic">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-          </span>
-          <span>التسميع</span>
-        </button>
-        <button class="action" id="btnGoAsk">
-          <span class="action-ic">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6.8A2.3 2.3 0 0 1 6.8 4.5h10.4a2.3 2.3 0 0 1 2.3 2.3v7.4a2.3 2.3 0 0 1-2.3 2.3H10l-4.2 3.2v-3.2h-.1a1.2 1.2 0 0 1-1.2-1.2V6.8Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-          </span>
-          <span>اسأل</span>
-        </button>
-      </div>
 
       <div class="colophon">تصميم المهندس حسن الجرجاوي</div>
     </div>
@@ -124,16 +119,12 @@
 
     <div class="veil" id="veil" hidden>
       <div class="veil-top">
-        <button class="veil-btn" id="btnVeilHome" aria-label="الرئيسية">
-          <span class="veil-word">وِرد</span>
-        </button>
+        <button class="veil-btn worded" id="btnVeilHome">الرئيسية</button>
         <div class="veil-title">
           <span id="barSurah">الفاتحة</span>
           <span id="barSub">صفحة ١ · الجزء ١</span>
         </div>
-        <button class="veil-btn" id="btnVeilSettings" aria-label="الإعدادات">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M12 3.4v2M12 18.6v2M3.4 12h2M18.6 12h2M5.9 5.9l1.4 1.4M16.7 16.7l1.4 1.4M18.1 5.9l-1.4 1.4M7.3 16.7l-1.4 1.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-        </button>
+        <button class="veil-btn worded" id="btnVeilSettings">الإعدادات</button>
       </div>
 
       <div class="veil-bottom">
@@ -170,13 +161,9 @@
         <div class="page-progress"><span class="prog-track"><i class="prog-fill" id="progFill" style="width:0%"></i></span></div>
 
         <div class="turn-row">
-          <button id="btnPrev" class="turn-btn" aria-label="الصفحة السابقة">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <button id="btnPrev" class="turn-btn worded">الصفحة السابقة</button>
           <button id="btnGoPage" class="page-pill"><b id="juzNum">الجزء ١</b></button>
-          <button id="btnNext" class="turn-btn" aria-label="الصفحة التالية">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
+          <button id="btnNext" class="turn-btn worded">الصفحة التالية</button>
         </div>
 
         <div class="veil-actions">
@@ -314,7 +301,7 @@
       <div class="field">
         <span class="field-label">المظهر</span>
         <div class="seg small" id="setTheme">
-          <button class="seg-btn active" data-theme="day">وِرد</button>
+          <button class="seg-btn active" data-theme="board">لوحة</button>
           <button class="seg-btn" data-theme="lemon">ليموني</button>
           <button class="seg-btn" data-theme="sadaf">سَدَف</button>
           <button class="seg-btn" data-theme="night">ليل</button>
@@ -348,6 +335,13 @@
         <div class="brand-word big">وِرد</div>
         <div class="brand-tag">وِردك اليومي من القرآن</div>
         <p class="welcome-text">اقرأ بالخط العثماني صفحة صفحة، اسمع آية آية، وسمّع لنفسك والمصحف مخفي.</p>
+        <div class="guide">
+          <div class="guide-row"><b>الرئيسية</b><span>وِردك النهاردة، وآية اليوم، وآخر مكان وقفت فيه</span></div>
+          <div class="guide-row"><b>المصحف</b><span>الصفحة كاملة، اقلبها بإيدك، والأدوات ظاهرة تحت</span></div>
+          <div class="guide-row"><b>التسميع</b><span>اضغط «ابدأ التسميع» واقرأ، والغلط يتعلّم أحمر</span></div>
+          <div class="guide-row"><b>المساعد</b><span>اسأل عن آية أو تفسير</span></div>
+          <div class="guide-row"><b>الإعدادات</b><span>الألوان والخط والقارئ وعدد صفحات وِردك</span></div>
+        </div>
         <button id="btnWelcomeStart" class="btn primary">ابدأ من أول المصحف</button>
         <button id="btnWelcomeResume" class="btn ghost" hidden>كمّل من صفحة —</button>
       </div>
@@ -356,6 +350,15 @@
 
   <div id="toast" class="toast" hidden></div>
 </div>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab" data-tab="home"><span class="tab-w">الرئيسية</span></button>
+    <button class="tab" data-tab="read"><span class="tab-w">المصحف</span></button>
+    <button class="tab" data-tab="recite"><span class="tab-w">التسميع</span></button>
+    <button class="tab" data-tab="ask"><span class="tab-w">المساعد</span></button>
+    <button class="tab" data-tab="settings"><span class="tab-w">الإعدادات</span></button>
+  </nav>
+
 <script src="./app.js"></script>
 </body>
 </html>

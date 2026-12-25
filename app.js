@@ -94,7 +94,7 @@ function toast(msg, ms = 2400) {
 /* ---------------- state ---------------- */
 const DEFAULTS = {
   page: 1, mode: 'home', riwayah: 'hafs', reciter: 'Alafasy_128kbps',
-  fs: 25, theme: 'lemon', sel: null, dlDone: {}, seen: false,
+  fs: 25, theme: 'board', sel: null, dlDone: {}, seen: false,
   wird: 4, today: '', todayPages: []
 };
 let S = (() => {
@@ -867,6 +867,11 @@ function fillSelects() {
   $('setWird').value = S.wird || 4;
 }
 
+function markTab(mode) {
+  const want = (mode === 'read' || mode === 'listen') ? 'read' : mode;
+  document.querySelectorAll('#tabbar .tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === want));
+}
+
 function setMode(mode) {
   S.mode = mode; save();
   const reading = (mode === 'read' || mode === 'listen');
@@ -876,10 +881,12 @@ function setMode(mode) {
   $('askView').hidden = mode !== 'ask';
   $('player').hidden = mode !== 'listen';
   if (reading) {
-    if (mode === 'listen') showVeil(true); else hideVeil(true);
+    showVeil();
   } else {
     $('veil').hidden = true;
+    document.documentElement.style.setProperty('--panel-h', '0px');
   }
+  markTab(mode);
   if (mode === 'home') renderHome();
   if (mode === 'recite') {
     if (!rec.on) {
@@ -902,20 +909,32 @@ function setMode(mode) {
 
 /* ---- veil: controls that step out of the way ---- */
 let veilTimer = null;
-function showVeil(auto) {
+function showVeil() {
   $('veil').hidden = false;
-  requestAnimationFrame(function () { $('veil').classList.add('show'); });
+  $('veil').classList.add('show');
   clearTimeout(veilTimer);
-  if (auto !== true) {
-    veilTimer = setTimeout(function () { if (S.mode === 'read') hideVeil(); }, 3200);
-  }
+  fitStage();
 }
-function hideVeil(instant) {
+function hideVeil() {
   clearTimeout(veilTimer);
-  const v = $('veil');
-  v.classList.remove('show');
-  if (instant) { v.hidden = true; return; }
-  setTimeout(function () { if (!v.classList.contains('show')) v.hidden = true; }, 280);
+  if (S.mode === 'read' || S.mode === 'listen') { showVeil(); return; }
+  $('veil').classList.remove('show');
+  $('veil').hidden = true;
+  fitStage();
+}
+function fitStage() {
+  const reading = (S.mode === 'read' || S.mode === 'listen');
+  const vb = document.querySelector('.veil-bottom');
+  const vt = document.querySelector('.veil-top');
+  let h = 0, t = 0;
+  if (reading && vb && !$('veil').hidden) {
+    h = Math.round(vb.getBoundingClientRect().height);
+    t = vt ? Math.round(vt.getBoundingClientRect().height) : 0;
+  }
+  document.documentElement.style.setProperty('--panel-h', h + 'px');
+  document.documentElement.style.setProperty('--top-h', t + 'px');
+  for (const k in fitCache) delete fitCache[k];
+  try { fitText(); } catch (e) {}
 }
 function toggleVeil() {
   if (S.mode === 'listen') return;
@@ -939,6 +958,11 @@ function renderHome() {
   $('wirdDone').textContent = ar(pages.length);
   $('wirdTarget').textContent = ar(target);
   $('wirdFill').style.width = Math.min(100, (pages.length / target) * 100) + '%';
+  const ring = $('wirdRing');
+  if (ring) {
+    const pct = Math.min(1, pages.length / target);
+    ring.style.background = 'conic-gradient(var(--prog-fill) ' + (pct * 360) + 'deg, rgba(255,255,255,.20) 0deg)';
+  }
   const d = new Date();
   const days = ['\u0627\u0644\u0623\u062d\u062f','\u0627\u0644\u0627\u062b\u0646\u064a\u0646','\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621','\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621','\u0627\u0644\u062e\u0645\u064a\u0633','\u0627\u0644\u062c\u0645\u0639\u0629','\u0627\u0644\u0633\u0628\u062a'];
   const months = ['\u064a\u0646\u0627\u064a\u0631','\u0641\u0628\u0631\u0627\u064a\u0631','\u0645\u0627\u0631\u0633','\u0623\u0628\u0631\u064a\u0644','\u0645\u0627\u064a\u0648','\u064a\u0648\u0646\u064a\u0648','\u064a\u0648\u0644\u064a\u0648','\u0623\u063a\u0633\u0637\u0633','\u0633\u0628\u062a\u0645\u0628\u0631','\u0623\u0643\u062a\u0648\u0628\u0631','\u0646\u0648\u0641\u0645\u0628\u0631','\u062f\u064a\u0633\u0645\u0628\u0631'];
@@ -1133,6 +1157,14 @@ function wire() {
 
   if ($('btnCheckUpdate')) $('btnCheckUpdate').onclick = checkUpdate;
   $('btnHomeSettings').onclick = () => { fillSelects(); updateCacheSize(); openSheet('sheetSettings'); };
+  if ($('btnHomeSettings2')) $('btnHomeSettings2').onclick = () => { fillSelects(); updateCacheSize(); openSheet('sheetSettings'); };
+  document.querySelectorAll('#tabbar .tab').forEach((b) => {
+    b.onclick = () => {
+      const t = b.dataset.tab;
+      if (t === 'settings') { fillSelects(); updateCacheSize(); openSheet('sheetSettings'); return; }
+      setMode(t);
+    };
+  });
   $('btnGoIndex').onclick = () => openSheet('sheetIndex', 'surah');
   $('btnGoRead').onclick = () => goRead(S.page);
   $('btnGoRecite').onclick = () => setMode('recite');
@@ -1275,6 +1307,7 @@ async function boot() {
     if (u.get('sheet')) setTimeout(() => openSheet('sheet' + u.get('sheet')), 600);
     if (u.get('nowelcome')) S.seen = true;
   } catch (e) {}
+  if (S.boardRev !== 1) { S.theme = 'board'; S.boardRev = 1; save(); }
   applyTheme();
   try {
     await loadQuran();
@@ -1290,7 +1323,7 @@ async function boot() {
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => { for (const k in fitCache) delete fitCache[k]; fitText(); });
   }
-  window.addEventListener('resize', () => { for (const k in fitCache) delete fitCache[k]; fitText(); });
+  window.addEventListener('resize', () => { for (const k in fitCache) delete fitCache[k]; fitText(); fitStage(); });
   renderHome();
   setMode(S.mode || 'home');
   if (!RECITERS.find((r) => r.d === S.reciter)) { S.reciter = RECITERS[0].d; save(); }
@@ -1307,7 +1340,7 @@ async function boot() {
     openSheet('sheetWelcome');
   }
 
-  if ('serviceWorker' in navigator) {
+  if ('serviceWorker' in navigator && !/[?&]nosw=1/.test(location.search)) {
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (reloaded) return;

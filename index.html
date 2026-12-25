@@ -10,8 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="وِرد">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./icons/icon-180.png">
-<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<link rel="icon" href="./icon-192.png">
 <link rel="stylesheet" href="./app.css">
 </head>
 <body>
@@ -78,6 +78,22 @@
       </div>
     </section>
 
+    <section id="askView" class="view" hidden>
+      <div class="ask">
+        <div class="brand"><span class="brand-word">وِرد</span><span class="brand-tag">المساعد</span></div>
+        <div class="ask-card">
+          <p class="ask-lead">تسأل بالعربي، ويجاوبك من تفسير معتمد ويقولك مصدره.</p>
+          <ul class="ask-list">
+            <li>«إيه معنى كلمة كذا في الآية دي؟»</li>
+            <li>«إيه الآيات اللي بتتكلم عن الصبر؟»</li>
+            <li>«فسّرلي الآية دي من التفسير الميسر»</li>
+          </ul>
+          <p class="ask-note">المساعد لسه مش جاهز في النسخة دي — جاي في مرحلة لوحده بعد التفسير والبحث.</p>
+        </div>
+        <div class="ask-foot">مفيش أي زر عايم فوق نص المصحف: كل الأدوات في الشريط تحت أو في الشيت.</div>
+      </div>
+    </section>
+
   </main>
 
   <div id="player" class="player" hidden>
@@ -117,6 +133,7 @@
     <button class="tab active" data-mode="read">المصحف</button>
     <button class="tab" data-mode="listen">الاستماع</button>
     <button class="tab" data-mode="recite">التسميع</button>
+    <button class="tab" data-mode="ask">اسأل</button>
   </nav>
 
   <div id="sheetIndex" class="sheet" hidden>

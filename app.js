@@ -724,9 +724,11 @@ function fillSelects() {
 function setMode(mode) {
   S.mode = mode; save();
   document.querySelectorAll('#tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === mode));
-  $('mushafView').hidden = mode === 'recite';
+  $('mushafView').hidden = (mode === 'recite' || mode === 'ask');
   $('reciteView').hidden = mode !== 'recite';
+  $('askView').hidden = mode !== 'ask';
   $('player').hidden = mode !== 'listen';
+  $('app').classList.remove('reading');
   if (mode === 'recite') {
     if (!rec.on) {
       const gi0 = S.sel || pageStart[clamp(S.page, 1, 604)];
@@ -770,6 +772,22 @@ function wire() {
       if (dx < 0) goPage(S.page + 1); else goPage(S.page - 1);
     }
   });
+
+  // chrome steps aside while he scrolls the page, returns when he stops
+  let hideT = null;
+  const showChrome = () => { $('app').classList.remove('reading'); };
+  const hideChrome = () => {
+    if (S.mode === 'read' && $('pageBody').scrollHeight > $('pageBody').clientHeight + 4) {
+      $('app').classList.add('reading');
+    }
+  };
+  $('pageBody').addEventListener('scroll', () => {
+    hideChrome();
+    clearTimeout(hideT);
+    hideT = setTimeout(showChrome, 650);
+  }, { passive: true });
+  $('pageCard').addEventListener('touchstart', showChrome, { passive: true });
+  $('pageCard').addEventListener('click', () => { clearTimeout(hideT); hideT = setTimeout(showChrome, 900); });
 
   // tap on an ayah selects it
   $('pageBody').addEventListener('click', (e) => {

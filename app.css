@@ -749,3 +749,28 @@ html[data-theme='night'] .player { background: #16342a; }
   background: color-mix(in srgb, var(--paper) 70%, transparent);
 }
 .recite-info b { color: var(--green); font-weight: 600; }
+
+/* ---------- reading: chrome steps out of the way ---------- */
+.bar, .tabs { transition: transform .26s ease; }
+.app.reading .bar { transform: translateY(-120%); }
+.app.reading .tabs { transform: translateY(120%); }
+
+.ask { padding: 6px 16px 16px; overflow-y: auto; }
+.ask-card {
+  background: var(--paper);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 16px;
+  margin-top: 4px;
+}
+.ask-lead { font-size: 13.5px; line-height: 1.9; margin: 0 0 12px; color: var(--ink); }
+.ask-list { margin: 0 0 14px; padding-inline-start: 18px; font-size: 12.5px; line-height: 2; color: var(--muted); }
+.ask-note {
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--muted);
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+  margin: 0;
+}
+.ask-foot { font-size: 11px; color: var(--muted); text-align: center; margin-top: 14px; line-height: 1.7; }

@@ -93,8 +93,9 @@ function toast(msg, ms = 2400) {
 
 /* ---------------- state ---------------- */
 const DEFAULTS = {
-  page: 1, mode: 'read', riwayah: 'hafs', reciter: 'Alafasy_128kbps',
-  fs: 24, theme: 'day', sel: null, dlDone: {}, seen: false
+  page: 1, mode: 'home', riwayah: 'hafs', reciter: 'Alafasy_128kbps',
+  fs: 25, theme: 'day', sel: null, dlDone: {}, seen: false,
+  wird: 4, today: '', todayPages: []
 };
 let S = (() => {
   try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(LS_KEY) || '{}')); }
@@ -178,11 +179,15 @@ function renderPage(p, opts) {
   if (open) parts.push('</p>');
   $('pageBody').innerHTML = parts.join('');
 
+  if (!(opts && opts.nocount)) {
+    const tp = wirdState();
+    if (!tp.includes(p)) { tp.push(p); S.todayPages = tp; save(); }
+  }
   const first = surahOf(from);
   $('barSurah').textContent = 'سورة ' + Q.surahs[first - 1].name;
   $('barSub').textContent = 'صفحة ' + ar(p) + ' · الجزء ' + ar(juzOf(from));
   $('pageNum').textContent = ar(p);
-  $('juzNum').textContent = 'الجزء ' + ar(juzOf(from));
+  $('juzNum').textContent = 'صفحة ' + ar(p);
   $('btnPrev').disabled = p <= 1;
   $('btnNext').disabled = p >= 604;
 
@@ -196,7 +201,7 @@ function fitText() {
   let fs = S.fs;
   body.style.setProperty('--fs', fs + 'px');
   let guard = 0;
-  while (body.scrollHeight > body.clientHeight + 2 && fs > 12 && guard++ < 40) {
+  while (body.scrollHeight > body.clientHeight + 2 && fs > 15 && guard++ < 40) {
     fs -= 1;
     body.style.setProperty('--fs', fs + 'px');
   }
@@ -719,52 +724,133 @@ function fillSelects() {
   $('reciterName').textContent = curReciter().n;
   $('setReciterBtn').textContent = curReciter().n;
   $('setFont').value = S.fs;
+  $('setWird').value = S.wird || 4;
 }
 
 function setMode(mode) {
   S.mode = mode; save();
-  document.querySelectorAll('#tabs .tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === mode));
-  $('mushafView').hidden = (mode === 'recite' || mode === 'ask');
+  const reading = (mode === 'read' || mode === 'listen');
+  $('homeView').hidden = mode !== 'home';
+  $('mushafView').hidden = !reading;
   $('reciteView').hidden = mode !== 'recite';
   $('askView').hidden = mode !== 'ask';
   $('player').hidden = mode !== 'listen';
-  $('app').classList.remove('reading');
+  if (reading) {
+    if (mode === 'listen') showVeil(true); else hideVeil(true);
+  } else {
+    $('veil').hidden = true;
+  }
+  if (mode === 'home') renderHome();
   if (mode === 'recite') {
     if (!rec.on) {
       const gi0 = S.sel || pageStart[clamp(S.page, 1, 604)];
       const sa0 = saOf(gi0);
-      $('reciteRef').textContent = Q.surahs[sa0.s - 1].name + ' · الآية ' + ar(sa0.a);
+      $('reciteRef').textContent = Q.surahs[sa0.s - 1].name + ' \u00b7 \u0627\u0644\u0622\u064a\u0629 ' + ar(sa0.a);
     }
     $('heardText').textContent = '';
     $('heardText').parentElement.hidden = true;
-    $('reciteWords').innerHTML = '<span style="color:var(--muted);font-family:var(--ui);font-size:13px">اضغط «ابدأ التسميع» واقرأ من غير ما تبص للمصحف. الكلمات هتظهر مع قراءتك.</span>';
+    $('reciteWords').innerHTML = '<span style="color:var(--muted);font-family:var(--ui);font-size:13px">\u0627\u0636\u063a\u0637 \u00ab\u0627\u0628\u062f\u0623 \u0627\u0644\u062a\u0633\u0645\u064a\u0639\u00bb \u0648\u0627\u0642\u0631\u0623 \u0645\u0646 \u063a\u064a\u0631 \u0645\u0627 \u062a\u0628\u0635 \u0644\u0644\u0645\u0635\u062d\u0641. \u0627\u0644\u0643\u0644\u0645\u0627\u062a \u0647\u062a\u0638\u0647\u0631 \u0645\u0639 \u0642\u0631\u0627\u0626\u062a\u0643.</span>';
   }
   if (mode === 'listen' && !curGi) {
     const gi0 = S.sel || pageStart[clamp(S.page, 1, 604)];
     const sa0 = saOf(gi0);
-    $('playerAyah').textContent = Q.surahs[sa0.s - 1].name + ' · ' + ar(sa0.a);
-    playerState('اضغط تشغيل');
+    $('playerAyah').textContent = Q.surahs[sa0.s - 1].name + ' \u00b7 ' + ar(sa0.a);
+    playerState('\u0627\u0636\u063a\u0637 \u062a\u0634\u063a\u064a\u0644');
   }
-  if (mode === 'read') {
-    if (playing) { audioEl.pause(); playing = false; setPlayIcon(false); }
+  if (!reading && rec.on) reciteStop(false);
+}
+
+/* ---- veil: controls that step out of the way ---- */
+let veilTimer = null;
+function showVeil(auto) {
+  $('veil').hidden = false;
+  requestAnimationFrame(function () { $('veil').classList.add('show'); });
+  clearTimeout(veilTimer);
+  if (auto !== true) {
+    veilTimer = setTimeout(function () { if (S.mode === 'read') hideVeil(); }, 3200);
   }
-  if (mode !== 'recite' && rec.on) reciteStop(false);
+}
+function hideVeil(instant) {
+  clearTimeout(veilTimer);
+  const v = $('veil');
+  v.classList.remove('show');
+  if (instant) { v.hidden = true; return; }
+  setTimeout(function () { if (!v.classList.contains('show')) v.hidden = true; }, 280);
+}
+function toggleVeil() {
+  if (S.mode === 'listen') return;
+  const v = $('veil');
+  if (v.hidden || !v.classList.contains('show')) showVeil(); else hideVeil();
+}
+
+/* ---- home ---- */
+function todayKey() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+function wirdState() {
+  const k = todayKey();
+  if (S.today !== k) { S.today = k; S.todayPages = []; save(); }
+  if (!Array.isArray(S.todayPages)) S.todayPages = [];
+  return S.todayPages;
+}
+
+function renderHome() {
+  const pages = wirdState();
+  const target = Math.max(1, S.wird || 4);
+  $('wirdDone').textContent = ar(pages.length);
+  $('wirdTarget').textContent = ar(target);
+  $('wirdFill').style.width = Math.min(100, (pages.length / target) * 100) + '%';
+  const d = new Date();
+  const days = ['\u0627\u0644\u0623\u062d\u062f','\u0627\u0644\u0627\u062b\u0646\u064a\u0646','\u0627\u0644\u062b\u0644\u0627\u062b\u0627\u0621','\u0627\u0644\u0623\u0631\u0628\u0639\u0627\u0621','\u0627\u0644\u062e\u0645\u064a\u0633','\u0627\u0644\u062c\u0645\u0639\u0629','\u0627\u0644\u0633\u0628\u062a'];
+  const months = ['\u064a\u0646\u0627\u064a\u0631','\u0641\u0628\u0631\u0627\u064a\u0631','\u0645\u0627\u0631\u0633','\u0623\u0628\u0631\u064a\u0644','\u0645\u0627\u064a\u0648','\u064a\u0648\u0646\u064a\u0648','\u064a\u0648\u0644\u064a\u0648','\u0623\u063a\u0633\u0637\u0633','\u0633\u0628\u062a\u0645\u0628\u0631','\u0623\u0643\u062a\u0648\u0628\u0631','\u0646\u0648\u0641\u0645\u0628\u0631','\u062f\u064a\u0633\u0645\u0628\u0631'];
+  $('wirdDate').textContent = days[d.getDay()] + ' \u00b7 ' + ar(d.getDate()) + ' ' + months[d.getMonth()];
+  $('btnWirdGo').textContent = pages.length >= target ? '\u062e\u0644\u0635\u062a \u0648\u0631\u062f \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629 \u2014 \u0627\u0642\u0631\u0623 \u0632\u064a\u0627\u062f\u0629' : (pages.length ? '\u0643\u0645\u0651\u0644 \u0648\u0631\u062f\u0643' : '\u0627\u0628\u062f\u0623 \u0648\u0631\u062f\u0643');
+
+  const gi = ayahOfDay();
+  const sa = saOf(gi);
+  $('ayahOfDay').textContent = '\uFD3F' + Q.verses[gi - 1] + '\uFD3E';
+  $('ayahRef').textContent = '\u0633\u0648\u0631\u0629 ' + Q.surahs[sa.s - 1].name + ' \u00b7 \u0627\u0644\u0622\u064a\u0629 ' + ar(sa.a);
+  $('btnAyahOpen').dataset.g = gi;
+
+  const last = S.page > 1 ? S.page : 0;
+  if (last) {
+    $('resumeCard').hidden = false;
+    const f = pageStart[last];
+    const sf = surahOf(f);
+    $('resumeSurah').textContent = '\u0633\u0648\u0631\u0629 ' + Q.surahs[sf - 1].name;
+    $('resumeSub').textContent = '\u0635\u0641\u062d\u0629 ' + ar(last) + ' \u00b7 \u0627\u0644\u062c\u0632\u0621 ' + ar(juzOf(f));
+  } else {
+    $('resumeCard').hidden = true;
+  }
+}
+
+function ayahOfDay() {
+  const d = new Date();
+  const seed = d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate();
+  let x = (seed * 2654435761) % 4294967296;
+  x = x ^ (x >>> 13);
+  return (Math.abs(x) % AYAHS_TOTAL) + 1;
 }
 
 /* ---------------- events ---------------- */
 function wire() {
+  const goRead = (p) => { if (p) goPage(p); setMode('read'); hideVeil(true); };
+
   $('btnNext').onclick = () => goPage(S.page + 1);
   $('btnPrev').onclick = () => goPage(S.page - 1);
   $('btnGoPage').onclick = () => openSheet('sheetIndex', 'page');
-  $('btnIndex').onclick = () => openSheet('sheetIndex', 'surah');
-  $('btnSettings').onclick = () => { fillSelects(); updateCacheSize(); openSheet('sheetSettings'); };
 
-  // swipe
+  $('pageStage').addEventListener('click', (e) => {
+    const v = e.target.closest('.v');
+    if (v && S.mode === 'listen') { playGi(+v.dataset.g); return; }
+    if (v) { S.sel = +v.dataset.g; save(); highlight(+v.dataset.g); }
+    toggleVeil();
+  });
+
   let sx = 0, sy = 0, moved = false;
-  const wrap = $('pageCard');
-  wrap.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; }, { passive: true });
-  wrap.addEventListener('touchmove', () => { moved = true; }, { passive: true });
-  wrap.addEventListener('touchend', (e) => {
+  const stage = $('pageStage');
+  stage.addEventListener('touchstart', (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false; }, { passive: true });
+  stage.addEventListener('touchmove', () => { moved = true; }, { passive: true });
+  stage.addEventListener('touchend', (e) => {
     if (!moved) return;
     const dx = e.changedTouches[0].clientX - sx;
     const dy = e.changedTouches[0].clientY - sy;
@@ -773,37 +859,29 @@ function wire() {
     }
   });
 
-  // chrome steps aside while he scrolls the page, returns when he stops
-  let hideT = null;
-  const showChrome = () => { $('app').classList.remove('reading'); };
-  const hideChrome = () => {
-    if (S.mode === 'read' && $('pageBody').scrollHeight > $('pageBody').clientHeight + 4) {
-      $('app').classList.add('reading');
-    }
+  $('btnVeilHome').onclick = () => setMode('home');
+  $('btnVeilSettings').onclick = () => { fillSelects(); updateCacheSize(); openSheet('sheetSettings'); };
+  $('btnVeilIndex').onclick = () => openSheet('sheetIndex', 'surah');
+  $('btnVeilListen').onclick = () => setMode(S.mode === 'listen' ? 'read' : 'listen');
+  $('btnVeilRecite').onclick = () => setMode('recite');
+  $('btnVeilAsk').onclick = () => setMode('ask');
+
+  $('btnHomeSettings').onclick = () => { fillSelects(); updateCacheSize(); openSheet('sheetSettings'); };
+  $('btnGoIndex').onclick = () => openSheet('sheetIndex', 'surah');
+  $('btnGoRead').onclick = () => goRead(S.page);
+  $('btnGoRecite').onclick = () => setMode('recite');
+  $('btnGoAsk').onclick = () => setMode('ask');
+  $('btnWirdGo').onclick = () => {
+    const pages = wirdState();
+    let p = S.page;
+    for (let k = 1; k <= 604; k++) { if (!pages.includes(k)) { p = k; break; } }
+    goRead(p);
   };
-  $('pageBody').addEventListener('scroll', () => {
-    hideChrome();
-    clearTimeout(hideT);
-    hideT = setTimeout(showChrome, 650);
-  }, { passive: true });
-  $('pageCard').addEventListener('touchstart', showChrome, { passive: true });
-  $('pageCard').addEventListener('click', () => { clearTimeout(hideT); hideT = setTimeout(showChrome, 900); });
+  $('btnAyahOpen').onclick = (e) => { goVerse(+e.currentTarget.dataset.g); setMode('read'); hideVeil(true); };
+  $('btnResume').onclick = () => goRead(S.page);
+  $('btnReciteBack').onclick = () => setMode('read');
+  $('btnAskBack').onclick = () => setMode('read');
 
-  // tap on an ayah selects it
-  $('pageBody').addEventListener('click', (e) => {
-    const v = e.target.closest('.v');
-    if (!v) return;
-    const gi = +v.dataset.g;
-    S.sel = gi; save();
-    if (S.mode === 'listen') playGi(gi);
-    else highlight(gi);
-  });
-
-  document.querySelectorAll('#tabs .tab').forEach((t) => {
-    t.onclick = () => setMode(t.dataset.mode);
-  });
-
-  // index sheet
   document.querySelectorAll('#indexSeg .seg-btn').forEach((b) => {
     b.onclick = () => {
       document.querySelectorAll('#indexSeg .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
@@ -817,19 +895,19 @@ function wire() {
     if (!b) return;
     const su = Q.surahs[+b.dataset.s - 1];
     closeSheet('sheetIndex');
-    goVerse(su.start);
+    goVerse(su.start); setMode('read'); hideVeil(true);
   };
   $('juzList').onclick = (e) => {
     const b = e.target.closest('[data-j]');
     if (!b) return;
     closeSheet('sheetIndex');
-    goVerse(juzStart[+b.dataset.j]);
+    goVerse(juzStart[+b.dataset.j]); setMode('read'); hideVeil(true);
   };
   $('pageGrid').onclick = (e) => {
     const b = e.target.closest('[data-p]');
     if (!b) return;
     closeSheet('sheetIndex');
-    goPage(+b.dataset.p);
+    goPage(+b.dataset.p); setMode('read'); hideVeil(true);
   };
   let searchTimer = null;
   $('wordSearch').oninput = (e) => {
@@ -841,10 +919,9 @@ function wire() {
     const b = e.target.closest('[data-g]');
     if (!b) return;
     closeSheet('sheetIndex');
-    goVerse(+b.dataset.g, b.dataset.q);
+    goVerse(+b.dataset.g, b.dataset.q); setMode('read'); hideVeil(true);
   };
 
-  // reciter sheet
   $('btnReciter').onclick = () => { buildReciterList(); openSheet('sheetReciter'); };
   $('setReciterBtn').onclick = () => { buildReciterList(); openSheet('sheetReciter'); };
   $('reciterSearch').oninput = (e) => filterReciter(e.target.value);
@@ -859,7 +936,6 @@ function wire() {
     if (curGi) playGi(curGi);
   };
 
-  // player
   $('btnPlay').onclick = () => {
     if (playing) { audioEl.pause(); playing = false; setPlayIcon(false); }
     else if (audioEl.src && curGi) { audioEl.play().then(() => { playing = true; setPlayIcon(true); }).catch(() => {}); }
@@ -868,17 +944,15 @@ function wire() {
   $('btnNextAyah').onclick = () => playGi((curGi || S.sel || pageStart[S.page]) + 1);
   $('btnPrevAyah').onclick = () => playGi((curGi || S.sel || pageStart[S.page]) - 1);
   $('btnCachePage').onclick = () => { toast('بنزّل صوت الصفحة…'); cachePageAudio(S.page); };
-
-  // download
   $('dlCancel').onclick = () => { DL.cancel = true; };
 
-  // settings
   $('setRiwayah').onchange = (e) => {
     const v = e.target.value;
     if (!RIWAYAT[v].on) { e.target.value = S.riwayah; toast('الرواية دي لسه مش مضافة'); return; }
     S.riwayah = v; save(); fillSelects();
   };
   $('setFont').oninput = (e) => { S.fs = +e.target.value; save(); fitText(); };
+  $('setWird').oninput = (e) => { S.wird = +e.target.value; save(); renderHome(); };
   $('setTheme').onclick = (e) => {
     const b = e.target.closest('[data-theme]');
     if (!b) return;
@@ -893,17 +967,12 @@ function wire() {
     updateCacheSize(); toast('اتمسح');
   };
 
-  $('btnWelcomeStart').onclick = () => { S.seen = true; save(); closeSheet('sheetWelcome'); goPage(1); };
-  $('btnWelcomeResume').onclick = () => { S.seen = true; save(); closeSheet('sheetWelcome'); };
+  $('btnWelcomeStart').onclick = () => { S.seen = true; save(); closeSheet('sheetWelcome'); goPage(1); setMode('read'); };
+  $('btnWelcomeResume').onclick = () => { S.seen = true; save(); closeSheet('sheetWelcome'); setMode('read'); };
 
-  document.querySelectorAll('[data-close]').forEach((el) => {
-    el.onclick = () => closeSheet(el.dataset.close);
-  });
+  document.querySelectorAll('[data-close]').forEach((el) => { el.onclick = () => closeSheet(el.dataset.close); });
 
-  // recitation
-  $('btnRecStart').onclick = () => {
-    if (rec.on) reciteStop(false); else reciteStart();
-  };
+  $('btnRecStart').onclick = () => { if (rec.on) reciteStop(false); else reciteStart(); };
   $('btnRecAccept').onclick = () => {
     if (!rec.blocked) return;
     const el = document.querySelector('.rw[data-i="' + rec.ptr + '"]');
@@ -917,11 +986,10 @@ function wire() {
   };
   $('btnRecNext').onclick = () => nextAyahRecite();
   $('btnRecRepeat').onclick = () => { if (rec.on) loadAyahForRecite(); };
-
-  window.addEventListener('online', () => { $('reciteNote').textContent = ''; });
 }
 
 function openSheet(id, tab) {
+  if (id === 'sheetReciter' && !$('reciterList').dataset.ready) buildReciterList();
   $(id).hidden = false;
   if (id === 'sheetIndex' && tab) {
     const b = document.querySelector('#indexSeg [data-tab="' + tab + '"]');
@@ -952,8 +1020,9 @@ async function boot() {
   buildReciterList();
   fillSelects();
   wire();
-  setMode(S.mode || 'read');
-  renderPage(S.page || 1, { highlight: S.sel || null });
+  renderPage(S.page || 1, { highlight: S.sel || null, nocount: true });
+  renderHome();
+  setMode(S.mode || 'home');
   if (!RECITERS.find((r) => r.d === S.reciter)) { S.reciter = RECITERS[0].d; save(); }
   if (!SR) {
     $('reciteNote').textContent = 'المتصفح ده مش بيدعم التعرّف على الكلام — التسميع شغال على كروم (أندرويد) وسفاري (آيفون).';

@@ -949,6 +949,7 @@ async function boot() {
     return;
   }
   buildIndex();
+  buildReciterList();
   fillSelects();
   wire();
   setMode(S.mode || 'read');

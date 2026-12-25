@@ -688,7 +688,7 @@ function startSR() {
           if (gen !== rec.gen || !rec.on) return;
           rec.consumed = {};
           try { r.start(); } catch (x) {}
-        }, 300);
+        }, 80);
       }
     };
     rec.sr = r;
@@ -718,8 +718,11 @@ function handleResults(results, from) {
     DBG.toks = toks.join(' ');
     DBG.decision = 'r' + i + ' seen=' + seen + ' got=' + toks.length;
     if (toks.length > seen) {
-      rec.consumed[i] = toks.length;
-      for (const t of toks.slice(seen)) step(t, res.isFinal);
+      let k = seen;
+      for (; k < toks.length; k++) {
+        if (!step(toks[k], res.isFinal) && !res.isFinal) break;
+      }
+      rec.consumed[i] = k;
     } else {
       DBG.decision += ' (nothing new)';
     }
@@ -736,7 +739,7 @@ function step(tok, isFinal) {
     reveal(rec.ptr);
     rec.ptr++;
     DBG.decision = 'match "' + tok + '" @' + (rec.ptr - 1) + ' -> ptr ' + rec.ptr;
-    return;
+    return true;
   }
   // one word skipped?
   if (rec.ptr + 1 < rec.words.length && matchWord(tok, normText(rec.words[rec.ptr + 1]), true)) {
@@ -745,10 +748,10 @@ function step(tok, isFinal) {
     reveal(rec.ptr + 1);
     rec.ptr += 2;
     DBG.decision = 'skipped one: "' + tok + '" matched next';
-    return;
+    return true;
   }
   // repeated a previous word?
-  if (rec.ptr > 0 && matchWord(tok, normText(rec.words[rec.ptr - 1]), true)) { DBG.decision = 'repeat "' + tok + '"'; return; }
+  if (rec.ptr > 0 && matchWord(tok, normText(rec.words[rec.ptr - 1]), true)) { DBG.decision = 'repeat "' + tok + '"'; return true; }
   // recogniser slipped: catch up to where he actually is
   if (isFinal) {
     for (let k = 2; k <= 4 && rec.ptr + k < rec.words.length; k++) {
@@ -756,11 +759,11 @@ function step(tok, isFinal) {
         for (let m = 0; m < k; m++) { markWrong(rec.ptr + m); rec.errs++; }
         reveal(rec.ptr + k);
         rec.ptr += k + 1;
-        return;
+        return true;
       }
     }
   }
-  if (!isFinal) { DBG.decision = 'no match "' + tok + '" vs "' + target + '" (interim, waiting)'; return; }
+  if (!isFinal) { DBG.decision = 'no match "' + tok + '" vs "' + target + '" (interim, waiting)'; return false; }
   // wrong word: hold here
   if (!rec.blocked) {
     rec.blocked = true;
@@ -769,6 +772,7 @@ function step(tok, isFinal) {
     $('btnRecAccept').hidden = false;
     setRecState('وقفة — كلمة مش مظبوطة', '');
   }
+  return true;
 }
 
 function reveal(i) {

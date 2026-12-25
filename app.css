@@ -852,7 +852,27 @@ html[data-theme='board'] {
 
 .reading .page-stage { top: var(--top-h, 0px); bottom: var(--panel-h, 0px); }
 .home-scroll { display: flex; flex-direction: column; }
-.ayah-card { flex: 1 1 auto; display: flex; flex-direction: column; }
-.ayah-card .ayah-text { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; }
+.ayah-card { margin-bottom: 6px; }
 .ring-in { margin-bottom: 0; }
 .ring-cap { bottom: 12px; }
+
+/* one header only: the top bar carries the surah and the position */
+.page-band { display: none; }
+
+/* short phones: one row of controls, no page-number row, more room for the page */
+@media (max-height: 700px) {
+  .veil-bottom { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; align-items: stretch; }
+  .veil-bottom .player, .veil-bottom .page-progress { grid-column: 1 / -1; }
+  .turn-row, .veil-actions { display: contents; }
+  .page-pill { display: none; }
+  #btnPrev { order: 1; }
+  #btnNext { order: 6; }
+  .veil-actions .vaction { order: 2; }
+  .turn-btn.worded, .vaction { font-size: 10px; padding: 9px 2px; border-radius: 12px; }
+  .vaction svg { width: 17px; height: 17px; }
+  .page-progress { margin: 0 2px 2px; }
+}
+
+/* keep the stack natural; the credit line sits at the bottom of the screen */
+.home-scroll .colophon { margin-top: auto; padding-top: 14px; }
+.bcard { min-height: 116px; }

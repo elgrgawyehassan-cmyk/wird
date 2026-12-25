@@ -1291,6 +1291,19 @@ function wire() {
   $('setWird').oninput = (e) => { S.wird = +e.target.value; save(); renderHome(); };
   const tjBtns = () => document.querySelectorAll('#setTj .seg-btn').forEach((x) => x.classList.toggle('active', (x.dataset.tj === '1') === (S.tj !== false)));
   tjBtns();
+  $('btnWordClear').onclick = playWordAudio;
+  $('btnWordReciter').onclick = playWordReciter;
+  $('wordClose').onclick = () => { $('sheetWord').hidden = true; };
+  $('wordTabs').onclick = (e) => {
+    const b = e.target.closest('[data-wtab]');
+    if (b) wordTab(b.dataset.wtab);
+  };
+  document.querySelectorAll('.page-body').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      const w = e.target.closest('.w');
+      if (w) { e.preventDefault(); openWordSheet(w); }
+    });
+  });
   $('setTj').onclick = (e) => {
     const b = e.target.closest('[data-tj]');
     if (!b) return;
@@ -1333,6 +1346,117 @@ function wire() {
   $('btnRecRepeat').onclick = () => { if (rec.on) loadAyahForRecite(); };
 }
 
+/* ---------------- word sheet ---------------- */
+let wordCtx = null;
+const wordCache = {};
+
+async function ayahWords(key) {
+  if (wordCache[key]) return wordCache[key];
+  const r = await fetch('https://api.quran.com/api/v4/verses/by_key/' + key +
+    '?words=true&word_fields=text_uthmani,translation,transliteration');
+  const j = await r.json();
+  const all = (j.verse && j.verse.words) || [];
+  wordCache[key] = all.filter((w) => w.char_type_name === 'word');
+  return wordCache[key];
+}
+
+function placeWordSheet(el) {
+  const sheet = $('sheetWord');
+  const r = el.getBoundingClientRect();
+  const vh = window.innerHeight;
+  const below = vh - r.bottom - 8;
+  const above = r.top - 8;
+  const useTop = below < 240 && above > below;
+  sheet.classList.toggle('top', useTop);
+  const card = sheet.querySelector('.sheet-card');
+  card.style.maxHeight = Math.max(180, Math.round(useTop ? above : below)) + 'px';
+}
+
+function openWordSheet(el) {
+  const v = el.closest('.v');
+  if (!v) return;
+  const gi = +v.dataset.g;
+  const words = Array.prototype.slice.call(v.querySelectorAll('.w'));
+  const idx = words.indexOf(el);
+  const sa = saOf(gi);
+  wordCtx = { gi: gi, idx: idx, sa: sa, text: el.textContent.trim(), key: sa.s + ':' + sa.a, words: words };
+  $('wordBig').textContent = wordCtx.text;
+  placeWordSheet(el);
+  $('sheetWord').hidden = false;
+  wordTab('mean');
+  requestAnimationFrame(() => {
+    const card = $('sheetWord').querySelector('.sheet-card');
+    const cr = card.getBoundingClientRect();
+    const wr = el.getBoundingClientRect();
+    const top = $('sheetWord').classList.contains('top');
+    const pb = $('pageBody');
+    if (!pb) return;
+    if (!top && wr.bottom > cr.top - 10) pb.scrollTop += Math.ceil(wr.bottom - cr.top + 24);
+    if (top && wr.top < cr.bottom + 10) pb.scrollTop -= Math.ceil(cr.bottom - wr.top + 24);
+  });
+}
+
+function wordTab(which) {
+  document.querySelectorAll('#wordTabs .seg-btn').forEach((b) => b.classList.toggle('active', b.dataset.wtab === which));
+  const b = $('wordBody');
+  if (which === 'irab') {
+    b.innerHTML = '<p class="note">الإعراب التفصيلي للكلمة محتاج بيانات إعراب كاملة للقرآن، ومفيش نسخة مجانية موثوقة ليها. اللي تقدر تعرفه من تاب «التصريف»: نوع الكلمة (اسم/فعل/حرف) وجذرها ووزنها.</p>';
+    return;
+  }
+  if (which === 'qiraat') {
+    b.innerHTML = '<p class="note">القراءات العشر للكلمة الواحدة مش متوفرة كبيانات مجانية. التطبيق دلوقتي على رواية حفص عن عاصم، وباقي الروايات جاية في مرحلة لوحدها.</p>';
+    return;
+  }
+  b.innerHTML = '<p class="note">بيحمّل…</p>';
+  const ctx = wordCtx;
+  ayahWords(ctx.key).then((ws) => {
+    if (!wordCtx || wordCtx.gi !== ctx.gi || wordCtx.idx !== ctx.idx) return;
+    const mine = normText(ctx.text);
+    let w = ws[ctx.idx];
+    if (!w || normText(w.text_uthmani || w.text || '') !== mine) {
+      w = ws.find((x) => normText(x.text_uthmani || x.text || '') === mine) || w;
+    }
+    if (!w) { b.innerHTML = '<p class="note">مش لاقي بيانات للكلمة دي.</p>'; return; }
+    if (which === 'mean') {
+      const gl = (w.translation && w.translation.text) || '—';
+      const tr = (w.transliteration && w.transliteration.text) || '';
+      b.innerHTML = '<div class="wrow"><b>المعنى</b><span>' + esc(gl) + '</span></div>' +
+        (tr ? '<div class="wrow"><b>النطق</b><span>' + esc(tr) + '</span></div>' : '') +
+        '<p class="note">المعنى بالإنجليزي من ترجمة كلمة بكلمة معتمدة. المعنى بالعربي جاي مع التفسير.</p>';
+    } else {
+      const root = w.root && w.root.text ? w.root.text : '';
+      const lemma = w.lemma && w.lemma.text ? w.lemma.text : '';
+      b.innerHTML = (root ? '<div class="wrow"><b>الجذر</b><span>' + esc(root) + '</span></div>' : '') +
+        (lemma ? '<div class="wrow"><b>المادة</b><span>' + esc(lemma) + '</span></div>' : '') +
+        '<div class="wrow"><b>الكلمة</b><span>' + esc(w.text_uthmani || w.text || ctx.text) + '</span></div>' +
+        (!root && !lemma ? '<p class="note">بيانات الجذر مش متاحة للكلمة دي من المصدر.</p>' : '');
+    }
+  }).catch(() => { b.innerHTML = '<p class="note">محتاج نت عشان يجيب بيانات الكلمة.</p>'; });
+}
+
+function esc(t) { return String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
+
+function playWordAudio() {
+  if (!wordCtx) return;
+  ayahWords(wordCtx.key).then((ws) => {
+    const mine = normText(wordCtx.text);
+    let w = ws[wordCtx.idx];
+    if (!w || normText(w.text_uthmani || w.text || '') !== mine) {
+      w = ws.find((x) => normText(x.text_uthmani || x.text || '') === mine) || w;
+    }
+    if (!w || !w.audio_url) { toast('الصوت مش متاح للكلمة دي'); return; }
+    const a = new Audio('https://audio.qurancdn.com/' + w.audio_url);
+    a.play().catch(() => toast('الصوت مش راضي يشتغل'));
+  }).catch(() => toast('محتاج نت'));
+}
+
+function playWordReciter() {
+  if (!wordCtx) return;
+  const sa = wordCtx.sa;
+  const a = new Audio(audioUrl(sa.s, sa.a));
+  a.play().catch(() => toast('الصوت مش راضي يشتغل'));
+}
+
 function openSheet(id, tab) {
   if (id === 'sheetReciter' && !$('reciterList').dataset.ready) buildReciterList();
   $(id).hidden = false;
@@ -1351,6 +1475,7 @@ async function boot() {
     if (u.get('p')) S.page = clamp(+u.get('p'), 1, 604);
     if (u.get('theme')) S.theme = u.get('theme');
     if (u.get('mode')) S.mode = u.get('mode');
+    var wordDeep = u.get('word');
     if (u.get('sheet')) setTimeout(() => openSheet('sheet' + u.get('sheet')), 600);
     if (u.get('nowelcome')) S.seen = true;
   } catch (e) {}
@@ -1373,6 +1498,13 @@ async function boot() {
   window.addEventListener('resize', () => { for (const k in fitCache) delete fitCache[k]; fitText(); fitStage(); });
   renderHome();
   setMode(S.mode || 'home');
+  if (typeof wordDeep === 'string' && wordDeep !== null) {
+    setTimeout(function () {
+      const ws = document.querySelectorAll('#pageBody .w');
+      const el = ws[Math.max(0, (+wordDeep || 1) - 1)];
+      if (el) openWordSheet(el);
+    }, 700);
+  }
   if (!RECITERS.find((r) => r.d === S.reciter)) { S.reciter = RECITERS[0].d; save(); }
   if (!SR) {
     $('reciteNote').textContent = 'المتصفح ده مش بيدعم التعرّف على الكلام — التسميع شغال على كروم (أندرويد) وسفاري (آيفون).';

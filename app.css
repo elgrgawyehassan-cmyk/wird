@@ -910,3 +910,20 @@ html[data-theme='night'] .tj-silent  { color: #7c868f; }
 .tj-dot.tj-madd4   { background: #c0392b; }
 .tj-dot.tj-madd6   { background: #8e1f1f; }
 .tj-dot.tj-silent  { background: #9aa3ab; }
+
+/* word sheet */
+.word-sheet .sheet-card { max-height: 62vh; }
+.word-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.word-big { font-family: var(--quran); font-size: 30px; color: var(--green); line-height: 1.4; }
+.word-audio { display: flex; gap: 8px; margin-bottom: 10px; }
+.word-audio .chip-btn { flex: 1; text-align: center; padding: 9px 8px; }
+.word-body { font-size: 13px; line-height: 1.85; color: var(--ink); padding-bottom: 6px; }
+.word-body .wl { color: var(--muted); font-size: 11.5px; }
+.word-body .wrow { display: flex; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--rule); }
+.word-body .wrow b { min-width: 68px; color: var(--green); font-weight: 600; }
+.word-body .note { color: var(--muted); font-size: 11.5px; }
+/* keep the sheet off the ayah it belongs to */
+.word-sheet.top .sheet-card { margin-bottom: auto; }
+.word-sheet.top { align-items: flex-start; }
+
+.word-sheet .sheet-card { padding-bottom: calc(72px + env(safe-area-inset-bottom)); max-height: 66vh; }

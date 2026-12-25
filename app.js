@@ -94,7 +94,7 @@ function toast(msg, ms = 2400) {
 /* ---------------- state ---------------- */
 const DEFAULTS = {
   page: 1, mode: 'home', riwayah: 'hafs', reciter: 'Alafasy_128kbps',
-  fs: 25, theme: 'day', sel: null, dlDone: {}, seen: false,
+  fs: 25, theme: 'lemon', sel: null, dlDone: {}, seen: false,
   wird: 4, today: '', todayPages: []
 };
 let S = (() => {

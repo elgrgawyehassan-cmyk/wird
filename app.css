@@ -23,6 +23,10 @@
   --shadow: 0 1px 2px rgba(30, 43, 37, .08), 0 18px 40px -26px rgba(30, 43, 37, .65);
   --ui: system-ui, -apple-system, 'Segoe UI', Tahoma, 'Noto Sans Arabic', sans-serif;
   --quran: 'Amiri Quran', 'Scheherazade New', 'Traditional Arabic', serif;
+  --bar: var(--green);
+  --onbar: #f5eeda;
+  --prog-track: rgba(255,255,255,.24);
+  --prog-fill: #e6c886;
   --fs: 25px;
 }
 
@@ -39,6 +43,25 @@ html[data-theme='sadaf'] {
   --rule: rgba(177, 132, 63, .30);
   --muted: #64717d;
   --shadow: 0 1px 2px rgba(22, 34, 46, .07), 0 18px 40px -26px rgba(22, 34, 46, .55);
+}
+
+html[data-theme='lemon'] {
+  --desk: #ece3c9;
+  --desk-2: #e0d5b4;
+  --paper: #fbf6e2;
+  --paper-2: #f4ecd0;
+  --ink: #21261a;
+  --green: #4d5a22;
+  --green-2: #66762c;
+  --gold: #a99138;
+  --gold-soft: rgba(169, 145, 56, .14);
+  --rule: rgba(150, 132, 60, .34);
+  --muted: #6d7059;
+  --bar: #dfe98f;
+  --onbar: #23280f;
+  --prog-track: rgba(35,40,15,.16);
+  --prog-fill: #3f4a1c;
+  --shadow: 0 1px 2px rgba(33, 38, 26, .08), 0 18px 40px -26px rgba(33, 38, 26, .6);
 }
 
 html[data-theme='night'] {
@@ -346,8 +369,8 @@ body { background: radial-gradient(130% 90% at 50% -20%, var(--desk) 0%, var(--d
   position: absolute; top: 0; inset-inline: 0;
   padding: calc(9px + env(safe-area-inset-top)) 12px 11px;
   display: flex; align-items: center; gap: 10px;
-  background: var(--green);
-  color: #f5eeda;
+  background: var(--bar);
+  color: var(--onbar);
   border-radius: 0 0 16px 16px;
   box-shadow: 0 14px 30px -22px rgba(0, 0, 0, .8);
   transform: translateY(-110%);
@@ -356,8 +379,8 @@ body { background: radial-gradient(130% 90% at 50% -20%, var(--desk) 0%, var(--d
 .veil-bottom {
   position: absolute; bottom: 0; inset-inline: 0;
   padding: 12px 12px calc(9px + env(safe-area-inset-bottom));
-  background: var(--green);
-  color: #f5eeda;
+  background: var(--bar);
+  color: var(--onbar);
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -14px 30px -22px rgba(0, 0, 0, .8);
   transform: translateY(110%);
@@ -366,30 +389,30 @@ body { background: radial-gradient(130% 90% at 50% -20%, var(--desk) 0%, var(--d
 .veil.show .veil-top, .veil.show .veil-bottom { transform: none; opacity: 1; pointer-events: auto; }
 
 .veil-btn {
-  border: 0; background: transparent; color: #f5eeda;
+  border: 0; background: transparent; color: var(--onbar);
   display: grid; place-items: center;
   width: 38px; height: 38px; border-radius: 50%;
   cursor: pointer;
 }
 .veil-btn svg { width: 20px; height: 20px; }
-.veil-word { font-family: var(--quran); font-size: 21px; color: #f7f1e0; }
+.veil-word { font-family: var(--quran); font-size: 21px; color: var(--onbar); }
 .veil-title { flex: 1; display: flex; flex-direction: column; align-items: center; line-height: 1.25; min-width: 0; }
-.veil-title span:first-child { font-size: 13.5px; font-weight: 600; color: #f7f1e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.veil-title span:last-child { font-size: 10.5px; color: rgba(247,241,224,.72); }
+.veil-title span:first-child { font-size: 13.5px; font-weight: 600; color: var(--onbar); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.veil-title span:last-child { font-size: 10.5px; color: var(--onbar); opacity: .7; }
 
 .turn-row { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 10px; }
 .turn-btn {
   width: 42px; height: 38px;
-  border: 0; background: transparent; color: #f5eeda;
+  border: 0; background: transparent; color: var(--onbar);
   border-radius: 12px; display: grid; place-items: center; cursor: pointer;
 }
 .turn-btn svg { width: 22px; height: 22px; }
 .turn-btn:active { background: rgba(255,255,255,.14); }
 .turn-btn:disabled { opacity: .28; }
 .page-pill {
-  border: 1px solid rgba(255,255,255,.24);
+  border: 1px solid currentColor;
   background: rgba(255,255,255,.10);
-  color: #f7f1e0;
+  color: var(--onbar);
   border-radius: 999px;
   padding: 5px 16px;
   font-family: var(--ui);
@@ -402,7 +425,7 @@ body { background: radial-gradient(130% 90% at 50% -20%, var(--desk) 0%, var(--d
 .vaction {
   border: 0;
   background: transparent;
-  color: #f5eeda;
+  color: var(--onbar);
   border-radius: 12px;
   padding: 7px 4px 6px;
   font-family: var(--ui);
@@ -418,9 +441,9 @@ body { background: radial-gradient(130% 90% at 50% -20%, var(--desk) 0%, var(--d
 .vaction.on { background: rgba(255,255,255,.18); color: #fff; }
 
 .page-progress { height: 14px; display: flex; align-items: center; margin: 0 6px 8px; }
-.prog-track { position: relative; height: 3px; width: 100%; border-radius: 3px; background: rgba(255,255,255,.22); }
-.prog-fill { display: block; height: 100%; border-radius: 3px; background: #e2c27c; position: relative; transition: width .25s ease; }
-.prog-fill::after { content: ''; position: absolute; inset-inline-end: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: #f0dca6; box-shadow: 0 0 0 2px rgba(0,0,0,.08); }
+.prog-track { position: relative; height: 3px; width: 100%; border-radius: 3px; background: var(--prog-track); }
+.prog-fill { display: block; height: 100%; border-radius: 3px; background: var(--prog-fill); position: relative; transition: width .25s ease; }
+.prog-fill::after { content: ''; position: absolute; inset-inline-end: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--prog-fill); box-shadow: 0 0 0 2px rgba(0,0,0,.10); }
 html[data-theme='night'] .veil-top,
 html[data-theme='night'] .veil-bottom {
   background: #16211c;

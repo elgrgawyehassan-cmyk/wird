@@ -1154,7 +1154,8 @@ function wireTurn() {
 
   function move(e) {
     if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x0;
+    // reversed for a normal mushaf: pull the page to the right to go forward
+    const dx = -(e.clientX - drag.x0);
     const dy = e.clientY - drag.y0;
     if (!drag.engaged) {
       if (Math.abs(dx) < 9) return;

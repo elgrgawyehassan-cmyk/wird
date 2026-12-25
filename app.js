@@ -5,7 +5,7 @@
    تلاوات: everyayah.com (آية آية)
    ========================================================== */
 
-const VERSION = '1.0';
+const VERSION = '1.3.1';
 const AUDIO_BASE = 'https://everyayah.com/data/';
 const AUDIO_CACHE = 'wird-audio-v1';
 const LS_KEY = 'wird.v1';
@@ -785,6 +785,34 @@ function reciteStop(done) {
 }
 
 /* ---------------- settings & UI ---------------- */
+async function fillBuild() {
+  const el = $('aboutBuild');
+  if (!el) return;
+  let line = 'النسخة ' + VERSION;
+  try {
+    const res = await fetch('./sw.js?t=' + Date.now(), { cache: 'no-store' });
+    const txt = await res.text();
+    const m = txt.match(/VERSION = '([^']+)'/);
+    if (m) {
+      const served = m[1].replace(/^wird-/, '');
+      line += ' · الكاش ' + served;
+      if (served !== 'v' + VERSION) line += ' · فيه تحديث مستني — اضغط «تحقق من التحديث»';
+    }
+  } catch (e) {}
+  if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) line += ' · نسخة ويب من غير كاش';
+  el.textContent = line;
+}
+
+async function checkUpdate() {
+  const btn = $('btnCheckUpdate');
+  if (btn) btn.textContent = 'بيتحقق…';
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (reg) await reg.update();
+  } catch (e) {}
+  setTimeout(() => location.reload(), 1200);
+}
+
 function applyTheme() { document.documentElement.dataset.theme = S.theme; }
 
 function fillSelects() {
@@ -1064,6 +1092,7 @@ function wire() {
   $('btnVeilRecite').onclick = () => setMode('recite');
   $('btnVeilAsk').onclick = () => setMode('ask');
 
+  if ($('btnCheckUpdate')) $('btnCheckUpdate').onclick = checkUpdate;
   $('btnHomeSettings').onclick = () => { fillSelects(); updateCacheSize(); openSheet('sheetSettings'); };
   $('btnGoIndex').onclick = () => openSheet('sheetIndex', 'surah');
   $('btnGoRead').onclick = () => goRead(S.page);
@@ -1229,7 +1258,7 @@ async function boot() {
   if (!SR) {
     $('reciteNote').textContent = 'المتصفح ده مش بيدعم التعرّف على الكلام — التسميع شغال على كروم (أندرويد) وسفاري (آيفون).';
   }
-  $('aboutVer').textContent = 'الإصدار ' + ar(VERSION);
+  fillBuild();
 
   if (!S.seen) {
     if (S.page > 1) {

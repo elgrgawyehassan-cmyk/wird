@@ -577,8 +577,9 @@ html[data-theme='night'] .player { background: var(--paper-2); }
   text-align: center; overflow-y: auto;
 }
 .rw-line { display: block; width: 100%; }
-.rw { transition: opacity .18s ease, color .18s ease; }
-.rw.hidden { opacity: .32; }
+.rw { transition: opacity .18s ease, color .18s ease; border-radius: 6px; }
+.rw.hidden { color: transparent; background: rgba(29,68,112,.10); box-shadow: 0 0 0 1px rgba(29,68,112,.05) inset; }
+.rw.cur { box-shadow: inset 0 -2px 0 var(--green); }
 .rw.done { color: var(--ink); opacity: 1; }
 .rw.wrong { color: var(--red); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; }
 .recite-words .an { color: var(--gold); }
@@ -930,3 +931,7 @@ html[data-theme='night'] .tj-silent  { color: #7c868f; }
 
 .tafsir-ar { font-family: var(--quran); font-size: 17px; line-height: 2; color: var(--ink); margin-bottom: 8px; }
 .tafsir-ar .hl { color: var(--green); background: var(--gold-soft); border-radius: 4px; padding: 0 2px; }
+
+/* the ayah tint belongs to playback only, not to a remembered selection */
+.v.active { background: transparent; box-shadow: none; }
+body.playing .v.active { background: var(--gold-soft); box-shadow: 0 0 0 4px var(--gold-soft); }

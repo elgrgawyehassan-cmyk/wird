@@ -128,16 +128,36 @@ function juzOf(gi) {
 }
 
 let TJ = {};
+let basCut = [];
 
 async function loadQuran() {
   const r = RIWAYAT[S.riwayah] || RIWAYAT.hafs;
   const res = await fetch(r.data, { cache: 'force-cache' });
   if (!res.ok) throw new Error('data ' + res.status);
   Q = await res.json();
+  basCut = [];
+  {
+    const bareBas = normText(BASMALA);
+    Q.verses = Q.verses.map((t) => {
+      const w = t.split(/\s+/);
+      if (w.length > 4 && normText(w.slice(0, 4).join(' ')) === bareBas) {
+        const cut = t.indexOf(w[4]);
+        basCut.push(cut);
+        return t.slice(cut);
+      }
+      basCut.push(0);
+      return t;
+    });
+  }
   try {
     const t = await fetch('./tajweed.json', { cache: 'force-cache' });
     if (t.ok) TJ = await t.json();
   } catch (e) { TJ = {}; }
+  for (const k in TJ) {
+    const cut = basCut[+k - 1] || 0;
+    if (!cut) continue;
+    TJ[k] = TJ[k].map((sp) => [sp[0], Math.max(0, sp[1] - cut), Math.max(0, sp[2] - cut)]).filter((sp) => sp[2] > sp[1]);
+  }
 
   surahStart = [0];
   for (const su of Q.surahs) surahStart.push(su.start);
@@ -387,6 +407,7 @@ function setPlayIcon(on) {
   $('icoPlay').hidden = on;
   $('icoPause').hidden = !on;
   $('btnPlay').setAttribute('aria-label', on ? 'إيقاف' : 'تشغيل');
+  document.body.classList.toggle('playing', !!on);
 }
 function playerState(t) { $('playerState').textContent = t || ''; }
 
@@ -669,7 +690,7 @@ function loadAyahForRecite() {
   $('reciteRef').textContent = 'سورة ' + su.name + ' · الآية ' + ar(a) + ' من ' + ar(su.ayas);
   const box = $('reciteWords');
   box.innerHTML = '<span class="rw-line">' +
-    rec.words.map((w, i) => '<span class="rw hidden" data-i="' + i + '">' + w + '</span>').join(' ') +
+    rec.words.map((w, i) => '<span class="rw' + (S.revealAyah ? '' : ' hidden') + '" data-i="' + i + '">' + w + '</span>').join(' ') +
     ' <span class="an">\uFD3F' + ar(a) + '\uFD3E</span></span>';
   $('heardText').textContent = '';
   $('heardText').parentElement.hidden = true;
@@ -772,6 +793,7 @@ function step(tok, isFinal) {
     if (rec.blocked) { rec.blocked = false; $('btnRecAccept').hidden = true; setRecState('بيسمع', 'live'); }
     reveal(rec.ptr);
     rec.ptr++;
+    markCur();
     DBG.decision = 'match "' + tok + '" @' + (rec.ptr - 1) + ' -> ptr ' + rec.ptr;
     return true;
   }
@@ -807,6 +829,12 @@ function step(tok, isFinal) {
     setRecState('وقفة — كلمة مش مظبوطة', '');
   }
   return true;
+}
+
+function markCur() {
+  document.querySelectorAll('#reciteWords .rw.cur').forEach((el) => el.classList.remove('cur'));
+  const el = document.querySelector('#reciteWords .rw[data-i="' + rec.ptr + '"]');
+  if (el && !rec.done) el.classList.add('cur');
 }
 
 function reveal(i) {
@@ -1291,6 +1319,15 @@ function wire() {
   $('setWird').oninput = (e) => { S.wird = +e.target.value; save(); renderHome(); };
   const tjBtns = () => document.querySelectorAll('#setTj .seg-btn').forEach((x) => x.classList.toggle('active', (x.dataset.tj === '1') === (S.tj !== false)));
   tjBtns();
+  if ($('btnRecReveal')) $('btnRecReveal').onclick = () => {
+    S.revealAyah = !S.revealAyah; save();
+    $('btnRecReveal').textContent = S.revealAyah ? 'إخفاء الآية' : 'إظهار الآية كاملة';
+    document.querySelectorAll('#reciteWords .rw').forEach((el) => {
+      const done = el.classList.contains('done') || el.classList.contains('wrong');
+      el.classList.toggle('hidden', !S.revealAyah && !done);
+    });
+  };
+  if ($('btnRecReveal')) $('btnRecReveal').textContent = S.revealAyah ? 'إخفاء الآية' : 'إظهار الآية كاملة';
   $('btnWordClear').onclick = playWordAudio;
   $('btnWordReciter').onclick = playWordReciter;
   $('wordClose').onclick = () => { $('sheetWord').hidden = true; };
@@ -1498,6 +1535,7 @@ async function boot() {
     if (u.get('theme')) S.theme = u.get('theme');
     if (u.get('mode')) S.mode = u.get('mode');
     var wordDeep = u.get('word');
+    var recStart = u.get('recstart');
     if (u.get('sheet')) setTimeout(() => openSheet('sheet' + u.get('sheet')), 600);
     if (u.get('nowelcome')) S.seen = true;
   } catch (e) {}
@@ -1520,6 +1558,7 @@ async function boot() {
   window.addEventListener('resize', () => { for (const k in fitCache) delete fitCache[k]; fitText(); fitStage(); });
   renderHome();
   setMode(S.mode || 'home');
+  if (recStart) setTimeout(function () { try { reciteStart(); } catch (e) {} }, 500);
   if (typeof wordDeep === 'string' && wordDeep !== null) {
     setTimeout(function () {
       const ws = document.querySelectorAll('#pageBody .w');

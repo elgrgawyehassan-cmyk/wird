@@ -26,6 +26,21 @@
   --fs: 25px;
 }
 
+html[data-theme='sadaf'] {
+  --desk: #dde4ea;
+  --desk-2: #cdd7e0;
+  --paper: #f7f9fb;
+  --paper-2: #eaf0f5;
+  --ink: #16222e;
+  --green: #1d4470;
+  --green-2: #2a5c92;
+  --gold: #b1843f;
+  --gold-soft: rgba(177, 132, 63, .13);
+  --rule: rgba(177, 132, 63, .30);
+  --muted: #64717d;
+  --shadow: 0 1px 2px rgba(22, 34, 46, .07), 0 18px 40px -26px rgba(22, 34, 46, .55);
+}
+
 html[data-theme='night'] {
   --desk: #080d0b;
   --desk-2: #050807;
@@ -402,6 +417,22 @@ body { background: radial-gradient(130% 90% at 50% -20%, var(--desk) 0%, var(--d
 .vaction:active { background: rgba(255,255,255,.13); }
 .vaction.on { background: rgba(255,255,255,.18); color: #fff; }
 
+.page-progress { height: 14px; display: flex; align-items: center; margin: 0 6px 8px; }
+.prog-track { position: relative; height: 3px; width: 100%; border-radius: 3px; background: rgba(255,255,255,.22); }
+.prog-fill { display: block; height: 100%; border-radius: 3px; background: #e2c27c; position: relative; transition: width .25s ease; }
+.prog-fill::after { content: ''; position: absolute; inset-inline-end: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; background: #f0dca6; box-shadow: 0 0 0 2px rgba(0,0,0,.08); }
+html[data-theme='night'] .veil-top,
+html[data-theme='night'] .veil-bottom {
+  background: #16211c;
+  color: #ece5cf;
+  border: 1px solid rgba(201, 167, 90, .18);
+}
+html[data-theme='night'] .veil-word,
+html[data-theme='night'] .veil-title span:first-child,
+html[data-theme='night'] .veil-btn,
+html[data-theme='night'] .vaction,
+html[data-theme='night'] .turn-btn { color: #ece5cf; }
+html[data-theme='night'] .page-pill { color: #ece5cf; border-color: rgba(236,229,207,.28); background: rgba(236,229,207,.08); }
 /* ---------------- player ---------------- */
 .player {
   background: var(--paper-2);

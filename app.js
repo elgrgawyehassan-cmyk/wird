@@ -182,9 +182,15 @@ function setBand(p, suf) {
   const from = pageStart[p], to = pageStart[p + 1] - 1;
   const s1 = surahOf(from), s2 = surahOf(to);
   const nm = s1 === s2 ? Q.surahs[s1 - 1].name : Q.surahs[s1 - 1].name + ' · ' + Q.surahs[s2 - 1].name;
-  $('bandSurah' + suf).textContent = 'سورة ' + nm;
-  $('bandJuz' + suf).textContent = 'الجزء ' + ar(juzOf(from));
+  $('bandSurah' + suf).textContent = 'سورة ' + nm + ' · الجزء ' + ar(juzOf(from));
+  $('bandJuz' + suf).textContent = '';
   $('bandPage' + suf).textContent = 'صفحة ' + ar(p);
+  if (!suf) {
+    const su = Q.surahs[s1 - 1];
+    const pr = Math.min(100, Math.max(0, ((from - su.start + 1) / su.ayas) * 100));
+    const el = $('progFill');
+    if (el) el.style.width = pr.toFixed(1) + '%';
+  }
 }
 
 const scrollMemo = {};

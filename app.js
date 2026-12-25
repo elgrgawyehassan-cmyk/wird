@@ -5,7 +5,7 @@
    تلاوات: everyayah.com (آية آية)
    ========================================================== */
 
-const VERSION = '1.3.1';
+const VERSION = '1.3.2';
 const AUDIO_BASE = 'https://everyayah.com/data/';
 const AUDIO_CACHE = 'wird-audio-v1';
 const LS_KEY = 'wird.v1';
@@ -549,6 +549,31 @@ function renderSearch(q) {
   }).join('');
 }
 
+/* ---------------- diagnostics (?debug=1) ---------------- */
+const DBG = {
+  on: /[?&]debug=1/.test(location.search),
+  el: null, sessions: 0, results: 0, kind: '-', raw: '-', toks: '-', decision: '-',
+  draw() {
+    if (!this.on) return;
+    if (!this.el) {
+      const d = document.createElement('div');
+      d.id = 'dbg';
+      d.style.cssText = 'position:fixed;inset-inline:6px;top:6px;z-index:9999;background:rgba(12,18,14,.94);color:#e9f0c9;font:11px/1.5 ui-monospace,Menlo,monospace;padding:8px 10px;border-radius:10px;direction:ltr;text-align:left;white-space:pre-wrap;pointer-events:none;max-height:44vh;overflow:auto';
+      document.body.appendChild(d);
+      this.el = d;
+    }
+    const rows = [
+      'sessions=' + this.sessions + ' gen=' + rec.gen + ' ready=' + rec.ready + ' sr=' + (rec.sr ? 'running' : 'none'),
+      'results=' + this.results + ' kind=' + this.kind + ' done=' + rec.done + ' blocked=' + rec.blocked,
+      'ptr=' + rec.ptr + '/' + rec.words.length + ' errs=' + rec.errs,
+      'raw: ' + this.raw,
+      'toks: ' + this.toks,
+      'last: ' + this.decision
+    ];
+    this.el.textContent = rows.join('\n');
+  }
+};
+
 /* ---------------- recitation check ---------------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const rec = {
@@ -636,6 +661,9 @@ function startSR() {
     const gen = ++rec.gen;
     const r = new SR();
     rec.ready = false;
+    rec.consumed = {};
+    DBG.sessions++;
+    DBG.draw();
     r.onstart = () => { if (gen !== rec.gen) return; rec.ready = true; };
     r.lang = 'ar-SA';
     r.continuous = true;
@@ -658,6 +686,7 @@ function startSR() {
       if (rec.on) {
         setTimeout(() => {
           if (gen !== rec.gen || !rec.on) return;
+          rec.consumed = {};
           try { r.start(); } catch (x) {}
         }, 300);
       }
@@ -683,10 +712,18 @@ function handleResults(results, from) {
     $('heardText').parentElement.hidden = false;
     const toks = text.split(/\s+/).map(normText).filter(Boolean);
     const seen = rec.consumed[i] || 0;
+    DBG.results++;
+    DBG.kind = res.isFinal ? 'final' : 'interim';
+    DBG.raw = text;
+    DBG.toks = toks.join(' ');
+    DBG.decision = 'r' + i + ' seen=' + seen + ' got=' + toks.length;
     if (toks.length > seen) {
       rec.consumed[i] = toks.length;
       for (const t of toks.slice(seen)) step(t, res.isFinal);
+    } else {
+      DBG.decision += ' (nothing new)';
     }
+    DBG.draw();
     if (rec.done) return;
   }
   if (!rec.done && rec.ptr >= rec.words.length) finishAyah();
@@ -698,6 +735,7 @@ function step(tok, isFinal) {
     if (rec.blocked) { rec.blocked = false; $('btnRecAccept').hidden = true; setRecState('بيسمع', 'live'); }
     reveal(rec.ptr);
     rec.ptr++;
+    DBG.decision = 'match "' + tok + '" @' + (rec.ptr - 1) + ' -> ptr ' + rec.ptr;
     return;
   }
   // one word skipped?
@@ -706,10 +744,11 @@ function step(tok, isFinal) {
     rec.errs++;
     reveal(rec.ptr + 1);
     rec.ptr += 2;
+    DBG.decision = 'skipped one: "' + tok + '" matched next';
     return;
   }
   // repeated a previous word?
-  if (rec.ptr > 0 && matchWord(tok, normText(rec.words[rec.ptr - 1]), true)) return;
+  if (rec.ptr > 0 && matchWord(tok, normText(rec.words[rec.ptr - 1]), true)) { DBG.decision = 'repeat "' + tok + '"'; return; }
   // recogniser slipped: catch up to where he actually is
   if (isFinal) {
     for (let k = 2; k <= 4 && rec.ptr + k < rec.words.length; k++) {
@@ -721,7 +760,7 @@ function step(tok, isFinal) {
       }
     }
   }
-  if (!isFinal) return;
+  if (!isFinal) { DBG.decision = 'no match "' + tok + '" vs "' + target + '" (interim, waiting)'; return; }
   // wrong word: hold here
   if (!rec.blocked) {
     rec.blocked = true;

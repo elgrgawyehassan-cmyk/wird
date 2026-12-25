@@ -561,8 +561,11 @@ function matchWord(spoken, target, fuzzy) {
   if (!spoken || !target) return false;
   if (spoken === target) return true;
   if (!fuzzy) return false;
-  const d = lev(spoken, target, 1);
-  return d <= 1 && Math.min(spoken.length, target.length) >= 4;
+  const min = Math.min(spoken.length, target.length);
+  if (min < 3) return false;
+  const cap = target.length >= 6 ? 2 : 1;
+  const d = lev(spoken, target, cap);
+  return d <= cap && d < min;
 }
 function lev(a, b, cap) {
   if (Math.abs(a.length - b.length) > cap) return cap + 1;
@@ -640,20 +643,7 @@ function startSR() {
     r.maxAlternatives = 1;
     r.onresult = (e) => {
       if (rec.done || !rec.ready) return;
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        const text = res[0].transcript;
-        $('heardText').textContent = text;
-        $('heardText').parentElement.hidden = false;
-        const toks = text.split(/\s+/).map(normText).filter(Boolean);
-        const seen = rec.consumed[i] || 0;
-        if (toks.length > seen) {
-          rec.consumed[i] = toks.length;
-          for (const t of toks.slice(seen)) step(t, res.isFinal);
-        }
-        if (rec.done) return;
-      }
-      if (!rec.done && rec.ptr >= rec.words.length) finishAyah();
+      handleResults(e.results, e.resultIndex);
     };
     r.onerror = (e) => {
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
@@ -678,16 +668,33 @@ function stopSR() {
   if (rec.sr) { try { rec.sr.stop(); } catch (e) {} rec.sr = null; }
 }
 
+function handleResults(results, from) {
+  for (let i = from; i < results.length; i++) {
+    const res = results[i];
+    const text = res[0].transcript;
+    $('heardText').textContent = text;
+    $('heardText').parentElement.hidden = false;
+    const toks = text.split(/\s+/).map(normText).filter(Boolean);
+    const seen = rec.consumed[i] || 0;
+    if (toks.length > seen) {
+      rec.consumed[i] = toks.length;
+      for (const t of toks.slice(seen)) step(t, res.isFinal);
+    }
+    if (rec.done) return;
+  }
+  if (!rec.done && rec.ptr >= rec.words.length) finishAyah();
+}
+
 function step(tok, isFinal) {
   const target = normText(rec.words[rec.ptr]);
-  if (matchWord(tok, target, isFinal)) {
-    if (rec.blocked) { rec.blocked = false; $('btnRecAccept').hidden = true; }
+  if (matchWord(tok, target, true)) {
+    if (rec.blocked) { rec.blocked = false; $('btnRecAccept').hidden = true; setRecState('بيسمع', 'live'); }
     reveal(rec.ptr);
     rec.ptr++;
     return;
   }
-  // skipped a word?
-  if (isFinal && rec.ptr + 1 < rec.words.length && matchWord(tok, normText(rec.words[rec.ptr + 1]), true)) {
+  // one word skipped?
+  if (rec.ptr + 1 < rec.words.length && matchWord(tok, normText(rec.words[rec.ptr + 1]), true)) {
     markWrong(rec.ptr);
     rec.errs++;
     reveal(rec.ptr + 1);
@@ -696,6 +703,17 @@ function step(tok, isFinal) {
   }
   // repeated a previous word?
   if (rec.ptr > 0 && matchWord(tok, normText(rec.words[rec.ptr - 1]), true)) return;
+  // recogniser slipped: catch up to where he actually is
+  if (isFinal) {
+    for (let k = 2; k <= 4 && rec.ptr + k < rec.words.length; k++) {
+      if (matchWord(tok, normText(rec.words[rec.ptr + k]), true)) {
+        for (let m = 0; m < k; m++) { markWrong(rec.ptr + m); rec.errs++; }
+        reveal(rec.ptr + k);
+        rec.ptr += k + 1;
+        return;
+      }
+    }
+  }
   if (!isFinal) return;
   // wrong word: hold here
   if (!rec.blocked) {

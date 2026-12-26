@@ -1339,6 +1339,16 @@ function wire() {
     });
   };
   if ($('btnRecReveal')) $('btnRecReveal').textContent = S.revealAyah ? 'إخفاء الآية' : 'إظهار الآية كاملة';
+  if ($('askSend')) {
+    const askGo = () => {
+      const q = ($('askInput').value || '').trim();
+      if (!q) return;
+      $('askInput').value = '';
+      askQuestion(q);
+    };
+    $('askSend').onclick = askGo;
+    $('askInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') askGo(); });
+  }
   $('btnWordClear').onclick = playWordAudio;
   $('btnWordReciter').onclick = playWordReciter;
   $('wordClose').onclick = () => { $('sheetWord').hidden = true; };
@@ -1504,6 +1514,76 @@ function markWord(text, word) {
   return out;
 }
 
+/* ---------------- assistant: retrieval over the text and the tafsir ---------------- */
+const STOP = ['ايه','إيه','ايوه','عن','في','من','على','الى','إلى','اللي','التي','الذي','هو','هي','ما','ماذا','معنى','كلمة','الايات','الآيات','ايات','آيات','اوجد','أوجد','قولي','قول','لي','انا','أنا','اكون','أكون','فين','ذكر','ذكرت','بتتكلم','تتكلم','حول','بشأن'];
+
+function askTokens(q) {
+  return normText(q).split(/\s+/).filter((t) => t && t.length > 2 && STOP.indexOf(t) < 0);
+}
+
+function askSearch(q) {
+  const toks = askTokens(q);
+  if (!toks.length) return [];
+  const hits = [];
+  for (let i = 0; i < Q.verses.length; i++) {
+    const bare = normText(Q.verses[i]);
+    let score = 0;
+    for (const t of toks) {
+      const n = bare.split(t).length - 1;
+      if (n) score += n * (t.length > 4 ? 2 : 1);
+    }
+    if (score > 0) hits.push({ gi: i + 1, score: score });
+  }
+  hits.sort((a, b) => b.score - a.score);
+  return hits.slice(0, 3);
+}
+
+function askQuestion(q) {
+  const log = $('askLog');
+  const qEl = document.createElement('div');
+  qEl.className = 'ask-q';
+  qEl.textContent = q;
+  log.appendChild(qEl);
+  log.scrollTop = log.scrollHeight;
+  const hits = askSearch(q);
+  if (!hits.length) {
+    const a = document.createElement('div');
+    a.className = 'ask-a';
+    a.innerHTML = '<p>مالقيتش آية فيها الكلمات دي. جرّب كلمة واحدة أو كلمتين من الآية نفسها، زي «الصبر» أو «الرحمة».</p>' +
+      '<p class="aa-src">المساعد بيدور في نص المصحف نفسه، مش في نموذج لغوي، فمش بيألّف كلام.</p>';
+    log.appendChild(a);
+    log.scrollTop = log.scrollHeight;
+    return;
+  }
+  hits.forEach((h) => {
+    const sa = saOf(h.gi);
+    const a = document.createElement('div');
+    a.className = 'ask-a';
+    a.innerHTML = '<div class="aa-ayah">\uFD3F' + Q.verses[h.gi - 1] + '\uFD3E</div>' +
+      '<div class="aa-ref">سورة ' + Q.surahs[sa.s - 1].name + ' · الآية ' + ar(sa.a) + '</div>' +
+      '<div class="aa-acts"><button class="chip-btn aa-open">افتح في المصحف</button>' +
+      '<button class="chip-btn aa-taf-btn">التفسير</button></div>' +
+      '<div class="aa-src">نتيجة بحث في نص المصحف.</div>';
+    a.querySelector('.aa-open').onclick = () => { goVerse(h.gi); setMode('read'); hideVeil(); };
+    a.querySelector('.aa-taf-btn').onclick = () => {
+      const box = document.createElement('div');
+      box.className = 'aa-taf';
+      box.textContent = 'بيجيب التفسير…';
+      a.appendChild(box);
+      tafsirOf(sa.s + ':' + sa.a).then((tx) => {
+        box.textContent = tx || 'التفسير محتاج نت.';
+        const src = document.createElement('div');
+        src.className = 'aa-src';
+        src.textContent = 'تفسير الميسر';
+        a.appendChild(src);
+        log.scrollTop = log.scrollHeight;
+      });
+    };
+    log.appendChild(a);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+
 function esc(t) { return String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }
 
 function playWordAudio() {
@@ -1547,6 +1627,7 @@ async function boot() {
     if (u.get('mode')) S.mode = u.get('mode');
     var wordDeep = u.get('word');
     var recStart = u.get('recstart');
+    var askQ = u.get('askq');
     if (u.get('sheet')) setTimeout(() => openSheet('sheet' + u.get('sheet')), 600);
     if (u.get('nowelcome')) S.seen = true;
   } catch (e) {}
@@ -1570,6 +1651,7 @@ async function boot() {
   renderHome();
   setMode(S.mode || 'home');
   if (recStart) setTimeout(function () { try { reciteStart(); } catch (e) {} }, 500);
+  if (askQ) setTimeout(function () { try { askQuestion(askQ); } catch (e) {} }, 700);
   if (typeof wordDeep === 'string' && wordDeep !== null) {
     setTimeout(function () {
       const ws = document.querySelectorAll('#pageBody .w');

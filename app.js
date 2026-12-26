@@ -1106,10 +1106,10 @@ function wireTurn() {
     const w = drag.w, dir = drag.dir;
     const d = drag.blocked ? dx * 0.3 : dx;
     const t = Math.min(1, Math.abs(d) / w);
-    card.style.transformOrigin = dir === 1 ? '0% 50%' : '100% 50%';
-    card.style.transform = 'translate3d(' + d + 'px,0,0) rotateY(' + (dir === 1 ? -t * 5 : t * 5) + 'deg)';
+    card.style.transformOrigin = dir === 1 ? '100% 50%' : '0% 50%';
+    card.style.transform = 'translate3d(' + d + 'px,0,0) rotateY(' + (dir === 1 ? t * 6 : -t * 6) + 'deg)';
     card.style.opacity = String(1 - t * 0.08);
-    if (!drag.blocked) back.style.transform = 'translate3d(' + (dir === 1 ? d + w : d - w) + 'px,0,0)';
+    if (!drag.blocked) back.style.transform = 'translate3d(' + (dir === 1 ? d - w : d + w) + 'px,0,0)';
     setShade(t, dir);
   }
 
@@ -1119,7 +1119,7 @@ function wireTurn() {
     card.style.transition = 'transform ' + dur + 'ms ' + EASE + ', opacity ' + dur + 'ms ' + EASE;
     back.style.transition = 'transform ' + dur + 'ms ' + EASE;
     if (commit) {
-      card.style.transform = 'translate3d(' + (dir === 1 ? -w * 1.04 : w * 1.04) + 'px,0,0) rotateY(' + (dir === 1 ? -5 : 5) + 'deg)';
+      card.style.transform = 'translate3d(' + (dir === 1 ? w * 1.04 : -w * 1.04) + 'px,0,0) rotateY(' + (dir === 1 ? 6 : -6) + 'deg)';
       card.style.opacity = '0.55';
       back.style.transform = 'translate3d(0,0,0)';
       setShade(1, dir);
@@ -1180,9 +1180,9 @@ function wireTurn() {
       if (dest < 1 || dest > 604) {
         drag.blocked = true;
       } else {
-        back.style.transform = 'translate3d(' + (dir === 1 ? drag.w : -drag.w) + 'px,0,0)';
+        back.style.transform = 'translate3d(' + (dir === 1 ? -drag.w : drag.w) + 'px,0,0)';
         prepareBack(dest);
-        back.style.transform = 'translate3d(' + (dir === 1 ? drag.w : -drag.w) + 'px,0,0)';
+        back.style.transform = 'translate3d(' + (dir === 1 ? -drag.w : drag.w) + 'px,0,0)';
       }
       try { stage.setPointerCapture(e.pointerId); } catch (_) {}
     }

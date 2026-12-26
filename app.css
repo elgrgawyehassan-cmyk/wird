@@ -935,3 +935,7 @@ html[data-theme='night'] .tj-silent  { color: #7c868f; }
 /* the ayah tint belongs to playback only, not to a remembered selection */
 .v.active { background: transparent; box-shadow: none; }
 body.playing .v.active { background: var(--gold-soft); box-shadow: 0 0 0 4px var(--gold-soft); }
+
+/* the page sits as the left page of an open mushaf: binding strip on the right */
+.reading .page-stage { padding-inline-start: 18px; padding-inline-end: 0; }
+.reading .page-card { border-start-end-radius: 6px; border-end-end-radius: 6px; }

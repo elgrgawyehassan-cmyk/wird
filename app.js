@@ -1552,7 +1552,7 @@ function askQuestion(q) {
     a.innerHTML = '<p>مالقيتش آية فيها الكلمات دي. جرّب كلمة واحدة أو كلمتين من الآية نفسها، زي «الصبر» أو «الرحمة».</p>' +
       '<p class="aa-src">المساعد بيدور في نص المصحف نفسه، مش في نموذج لغوي، فمش بيألّف كلام.</p>';
     log.appendChild(a);
-    log.scrollTop = log.scrollHeight;
+    log.scrollTop = Math.max(0, qEl.offsetTop - 6);
     return;
   }
   hits.forEach((h) => {
@@ -1581,7 +1581,8 @@ function askQuestion(q) {
     };
     log.appendChild(a);
   });
-  log.scrollTop = log.scrollHeight;
+  // ابدأ من أول نتيجة مش من آخرها: خلي السؤال في أعلى اللوج وأول آية تبان كاملة
+  log.scrollTop = Math.max(0, qEl.offsetTop - 6);
 }
 
 function esc(t) { return String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])); }

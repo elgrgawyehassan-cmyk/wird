@@ -939,3 +939,8 @@ body.playing .v.active { background: var(--gold-soft); box-shadow: 0 0 0 4px var
 /* the page sits as the left page of an open mushaf: binding strip on the right */
 .reading .page-stage { padding-inline-start: 18px; padding-inline-end: 0; }
 .reading .page-card { border-start-end-radius: 6px; border-end-end-radius: 6px; }
+
+/* settings sections */
+.sect { margin-bottom: 18px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+.sect:last-of-type { border-bottom: 0; }
+.sect-h { font-size: 12px; font-weight: 700; color: var(--green); margin: 4px 0 10px; letter-spacing: .01em; }

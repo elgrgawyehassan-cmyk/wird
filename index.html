@@ -298,62 +298,77 @@
       <div class="sheet-grab"></div>
       <h2 class="sheet-title">الإعدادات</h2>
 
-      <label class="field">
-        <span class="field-label">الرواية</span>
-        <select id="setRiwayah" class="field-input"></select>
-      </label>
-      <p class="field-hint" id="riwayahHint"></p>
-
-      <div class="field">
-        <span class="field-label">القارئ</span>
-        <button id="setReciterBtn" class="field-input btn-like">مشاري العفاسي</button>
-      </div>
-
-      <label class="field">
-        <span class="field-label">وِردك اليومي (صفحات في اليوم)</span>
-        <input id="setWird" class="range" type="range" min="1" max="20" step="1">
-      </label>
-
-      <label class="field">
-        <span class="field-label">حجم خط المصحف</span>
-        <input id="setFont" class="range" type="range" min="18" max="40" step="1">
-      </label>
-
-      <div class="field">
-        <span class="field-label">المظهر</span>
-        <div class="seg small" id="setTheme">
-          <button class="seg-btn active" data-theme="board">لوحة</button>
-          <button class="seg-btn" data-theme="lemon">ليموني</button>
-          <button class="seg-btn" data-theme="sadaf">سَدَف</button>
-          <button class="seg-btn" data-theme="night">ليل</button>
+      <div class="sect">
+        <div class="sect-h">المصحف</div>
+        <label class="field">
+          <span class="field-label">الرواية</span>
+          <select id="setRiwayah" class="field-input"></select>
+        </label>
+        <p class="field-hint" id="riwayahHint"></p>
+        <label class="field">
+          <span class="field-label">حجم خط المصحف</span>
+          <input id="setFont" class="range" type="range" min="18" max="40" step="1">
+        </label>
+        <div class="field">
+          <span class="field-label">المظهر</span>
+          <div class="seg small" id="setTheme">
+            <button class="seg-btn active" data-theme="board">لوحة</button>
+            <button class="seg-btn" data-theme="lemon">ليموني</button>
+            <button class="seg-btn" data-theme="sadaf">سَدَف</button>
+            <button class="seg-btn" data-theme="night">ليل</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">ألوان التجويد</span>
+          <div class="seg small" id="setTj">
+            <button class="seg-btn active" data-tj="1">مفعّلة</button>
+            <button class="seg-btn" data-tj="0">مقفولة</button>
+          </div>
+          <div class="tj-legend">
+            <span><i class="tj-dot tj-ghunnah"></i>غُنّة</span>
+            <span><i class="tj-dot tj-idgham"></i>إدغام</span>
+            <span><i class="tj-dot tj-ikhfa"></i>إخفاء</span>
+            <span><i class="tj-dot tj-iqlab"></i>إقلاب</span>
+            <span><i class="tj-dot tj-qalqalah"></i>قلقلة</span>
+            <span><i class="tj-dot tj-madd2"></i>مدّ ٢</span>
+            <span><i class="tj-dot tj-madd4"></i>مدّ ٤-٥</span>
+            <span><i class="tj-dot tj-madd6"></i>مدّ ٦</span>
+            <span><i class="tj-dot tj-silent"></i>لا يُنطق</span>
+          </div>
         </div>
       </div>
 
-      <div class="field">
-        <span class="field-label">ألوان التجويد</span>
-        <div class="seg small" id="setTj">
-          <button class="seg-btn active" data-tj="1">مفعّلة</button>
-          <button class="seg-btn" data-tj="0">مقفولة</button>
+      <div class="sect">
+        <div class="sect-h">الوِرد والتنبيهات</div>
+        <label class="field">
+          <span class="field-label">وِردك اليومي (صفحات في اليوم)</span>
+          <input id="setWird" class="range" type="range" min="1" max="20" step="1">
+        </label>
+        <p class="field-hint">التنبيه اليومي جاي مع خطة الختمة — محتاج إذن التنبيهات من المتصفح، وهيتضاف في المرحلة الجاية.</p>
+      </div>
+
+      <div class="sect">
+        <div class="sect-h">التلاوات</div>
+        <div class="field">
+          <span class="field-label">القارئ</span>
+          <button id="setReciterBtn" class="field-input btn-like">مشاري العفاسي</button>
         </div>
-        <div class="tj-legend">
-          <span><i class="tj-dot tj-ghunnah"></i>غُنّة</span>
-          <span><i class="tj-dot tj-idgham"></i>إدغام</span>
-          <span><i class="tj-dot tj-ikhfa"></i>إخفاء</span>
-          <span><i class="tj-dot tj-iqlab"></i>إقلاب</span>
-          <span><i class="tj-dot tj-qalqalah"></i>قلقلة</span>
-          <span><i class="tj-dot tj-madd2"></i>مدّ ٢</span>
-          <span><i class="tj-dot tj-madd4"></i>مدّ ٤-٥</span>
-          <span><i class="tj-dot tj-madd6"></i>مدّ ٦</span>
-          <span><i class="tj-dot tj-silent"></i>لا يُنطق</span>
+        <div class="field">
+          <span class="field-label">الصوت المنزّل</span>
+          <div class="row-between">
+            <span id="cacheSize" class="muted">—</span>
+            <button id="btnClearAudio" class="btn ghost small">امسح الصوت المنزّل</button>
+          </div>
         </div>
       </div>
 
-      <div class="field">
-        <span class="field-label">الصوت المنزّل</span>
-        <div class="row-between">
-          <span id="cacheSize" class="muted">—</span>
-          <button id="btnClearAudio" class="btn ghost small">امسح الصوت المنزّل</button>
+      <div class="sect">
+        <div class="sect-h">اللغة</div>
+        <div class="seg small" id="setLang">
+          <button class="seg-btn active" data-lang="ar">العربية</button>
+          <button class="seg-btn" data-lang="en" disabled>English — قريبًا</button>
         </div>
+        <p class="field-hint">واجهة التطبيق بالعربي. الترجمة الإنجليزية للآيات جاية مع قسم التفسير.</p>
       </div>
 
       <div class="about">
